@@ -169,3 +169,57 @@ describe("catalog queries", () => {
     expect(catalogQuerySchema.safeParse({ limit: "201" }).success).toBe(false);
   });
 });
+
+describe("variant options", () => {
+  const base = { ...product, priceMinor: undefined, stock: undefined };
+  const v = (options: Record<string, string>, label = "x") => ({
+    label,
+    options,
+    priceMinor: 1000,
+    stock: 1,
+  });
+  it("accepts variations with the same option names", () => {
+    expect(
+      createOfferSchema.safeParse({
+        ...base,
+        variations: [
+          v({ Size: "S", Color: "Blue" }),
+          v({ Color: "Red", Size: "S" }),
+        ],
+      }).success,
+    ).toBe(true);
+  });
+  it("refuses mixed option names, repeated combinations and more than 3 options", () => {
+    expect(
+      createOfferSchema.safeParse({
+        ...base,
+        variations: [v({ Size: "S" }), v({ Color: "Red" })],
+      }).success,
+    ).toBe(false);
+    expect(
+      createOfferSchema.safeParse({
+        ...base,
+        variations: [v({ Size: "S" }), v({ Size: "S" })],
+      }).success,
+    ).toBe(false);
+    expect(
+      createOfferSchema.safeParse({
+        ...base,
+        variations: [v({ A: "1", B: "2", C: "3", D: "4" })],
+      }).success,
+    ).toBe(false);
+    expect(
+      updateOfferSchema.safeParse({
+        variations: [v({ Size: "S" }), v({})],
+      }).success,
+    ).toBe(false);
+  });
+  it("still accepts label-only variations", () => {
+    expect(
+      createOfferSchema.safeParse({
+        ...base,
+        variations: [v({}, "Blue"), v({}, "Red")],
+      }).success,
+    ).toBe(true);
+  });
+});

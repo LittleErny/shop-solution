@@ -317,9 +317,11 @@ paths:
         a rejected offer resubmits it. `variations` replaces the whole list:
         keep `offerItemId` for existing rows; removed items are deactivated, not
         deleted, so order history keeps them. `variations: []` turns variations
-        off and needs `priceMinor` and `stock`. Product facts can only change
-        while no other shop sells the product. Measurements can be cleared with
-        `null`."
+        off and needs `priceMinor` and `stock`. Variations either all carry
+        `options` with the same names (at most 3) or none do; each combination
+        appears once. Changing an option value sends an active offer back to
+        review. Product facts can only change while no other shop sells the
+        product. Measurements can be cleared with `null`."
       security: *a1
       parameters:
         - *a2
@@ -900,12 +902,14 @@ paths:
       operationId: createOffer
       summary: List a new product (owner only)
       description:
-        Upload the images first (`uploadListingImage`). Creates a `draft`
+        "Upload the images first (`uploadListingImage`). Creates a `draft`
         catalog product with its variants, the shop's `pending` offer, one offer
         item and stock balance per variant, and the image rows. Without
         variations send `priceMinor` and `stock` (one `default` variant); with
-        variations each has its own. `categorySlug` must exist in
-        `listCategories`.
+        variations each has its own price and stock and, ideally, `options` such
+        as `{ Size: M, Color: Blue }` stored on its `ProductVariant`.
+        `attributes` holds product details (e.g. Material). `categorySlug` must
+        exist in `listCategories`."
       security: *a1
       parameters:
         - *a3
@@ -1324,6 +1328,7 @@ components:
         - productVariantId
         - variantCode
         - label
+        - options
         - priceMinor
         - currency
         - stock
@@ -1350,7 +1355,16 @@ components:
         label:
           type: string
           examples:
-            - Blue / M
+            - M / Blue
+        options:
+          type: object
+          additionalProperties:
+            type: string
+          maxProperties: 3
+          description:
+            'The variant''s options (`ProductVariant.attributes`), e.g. `{
+            "Size": "M", "Color": "Blue" }`. Empty for the `default`
+            item.'
         priceMinor:
           type: integer
           minimum: 1
@@ -1389,6 +1403,7 @@ components:
         - attributes
         - hasVariations
         - items
+        - variationOptions
         - priceMinor
         - maximumPriceMinor
         - currency
@@ -1442,6 +1457,24 @@ components:
           items:
             $ref: "#/components/schemas/OfferItem"
           description: Active items only.
+        variationOptions:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required:
+              - name
+              - values
+            properties:
+              name:
+                type: string
+              values:
+                type: array
+                items:
+                  type: string
+          description:
+            The options the items vary by, in display order, with the values in
+            use. Empty without variations. Use it to render option pickers.
         priceMinor:
           type: integer
           minimum: 1
@@ -1779,6 +1812,17 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 80
+              options:
+                default: {}
+                type: object
+                propertyNames:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                additionalProperties:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
               priceMinor:
                 type: integer
                 minimum: 1
@@ -1877,6 +1921,17 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 80
+              options:
+                default: {}
+                type: object
+                propertyNames:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                additionalProperties:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
               priceMinor:
                 type: integer
                 minimum: 1

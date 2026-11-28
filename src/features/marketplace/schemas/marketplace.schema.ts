@@ -16,6 +16,7 @@ export const MAX_PRICE_MINOR = 10_000_000;
 export const MAX_STOCK = 100_000;
 export const MAX_IMAGES = 10;
 export const MAX_VARIATIONS = 100;
+export const MAX_OPTIONS = 3;
 /** Only EUR until Accounting agrees VAT and rounding for other currencies. */
 export const CURRENCY = "EUR";
 
@@ -69,10 +70,18 @@ const imageList = z
     message: "An image can only appear once.",
   });
 
+/** A variant's options, e.g. `{ "Size": "M", "Color": "Blue" }`. */
+export const optionsSchema = z
+  .record(text(1, 30), text(1, 40))
+  .refine((value) => Object.keys(value).length <= MAX_OPTIONS, {
+    message: `At most ${MAX_OPTIONS} options.`,
+  });
+
 export const variationInputSchema = z.strictObject({
   /** Keep an existing item: its `offerItemId`. Omit for a new variation. */
   offerItemId: offerItemIdSchema.nullish(),
   label: text(1, 80),
+  options: optionsSchema.default({}),
   priceMinor,
   stock,
   imageKeys: imageList.default([]),
@@ -98,6 +107,37 @@ const measurements = {
   heightCm: measurement.nullish(),
   weightGrams: measurement.nullish(),
 };
+/**
+ * Variations either all use options with the same names, or none do; each
+ * combination of option values appears once.
+ */
+function checkOptions(
+  variations: readonly { options: Record<string, string> }[] | undefined,
+  ctx: z.RefinementCtx,
+) {
+  if (!variations?.length) return;
+  const names = (v: { options: Record<string, string> }) =>
+    JSON.stringify(Object.keys(v.options).sort());
+  if (variations.some((v) => names(v) !== names(variations[0]))) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["variations"],
+      message: "Every variation needs the same options.",
+    });
+    return;
+  }
+  if (Object.keys(variations[0].options).length === 0) return;
+  const combos = variations.map((v) =>
+    JSON.stringify(Object.entries(v.options).sort()),
+  );
+  if (new Set(combos).size !== combos.length)
+    ctx.addIssue({
+      code: "custom",
+      path: ["variations"],
+      message: "Each combination of options can only appear once.",
+    });
+}
+
 export const MEASUREMENT_FIELDS = [
   "lengthCm",
   "widthCm",
@@ -115,6 +155,7 @@ export const createOfferSchema = z
     ...measurements,
   })
   .superRefine((value, ctx) => {
+    checkOptions(value.variations, ctx);
     if (value.variations.some((v) => v.offerItemId))
       ctx.addIssue({
         code: "custom",
@@ -173,7 +214,8 @@ export const updateOfferSchema = z
   .refine(
     (value) => !(value.variations?.length && value.priceMinor !== undefined),
     { path: ["priceMinor"], message: "Each variation has its own price." },
-  );
+  )
+  .superRefine((value, ctx) => checkOptions(value.variations, ctx));
 export type UpdateOfferInput = z.infer<typeof updateOfferSchema>;
 
 export const sellerStatusSchema = z.enum([

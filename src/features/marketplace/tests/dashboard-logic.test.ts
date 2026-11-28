@@ -18,6 +18,7 @@ const item = (patch: Partial<OfferItem> = {}): OfferItem => ({
   productVariantId: "variant_default",
   variantCode: "default",
   label: "Standard",
+  options: {},
   priceMinor: 1999,
   currency: "EUR",
   stock: 12,
@@ -37,6 +38,7 @@ const offer: Offer = {
   attributes: {},
   hasVariations: false,
   items: [item()],
+  variationOptions: [],
   priceMinor: 1999,
   maximumPriceMinor: 1999,
   currency: "EUR",
@@ -55,6 +57,7 @@ const draftOf = (o: Offer): OfferDraft => ({
   name: o.name,
   description: o.description,
   categorySlug: o.categorySlug,
+  attributes: o.attributes,
   imageKeys: o.images.map((i) => i.imageKey),
   priceMinor: o.hasVariations ? null : o.items[0].priceMinor,
   stock: o.hasVariations ? null : o.items[0].stock,
@@ -67,11 +70,13 @@ const draftOf = (o: Offer): OfferDraft => ({
 const withVariations: Offer = {
   ...offer,
   hasVariations: true,
+  variationOptions: [{ name: "Size", values: ["S", "M"] }],
   items: [
     item({
       offerItemId: "item_s",
       variantCode: "v_s",
       label: "S",
+      options: { Size: "S" },
       priceMinor: 1500,
       stock: 2,
     }),
@@ -79,6 +84,7 @@ const withVariations: Offer = {
       offerItemId: "item_m",
       variantCode: "v_m",
       label: "M",
+      options: { Size: "M" },
       priceMinor: 1700,
       stock: 1,
       images: [image(2)],
@@ -134,6 +140,7 @@ describe("changedFields (edit sends only what changed)", () => {
       {
         offerItemId: "item_s",
         label: "S",
+        options: { Size: "S" },
         priceMinor: 1500,
         stock: 2,
         imageKeys: [],
@@ -141,6 +148,7 @@ describe("changedFields (edit sends only what changed)", () => {
       {
         offerItemId: "item_m",
         label: "M",
+        options: { Size: "M" },
         priceMinor: 1700,
         stock: 1,
         imageKeys: [image(2).imageKey],
@@ -181,13 +189,15 @@ describe("createBody", () => {
       ...draftOf(offer),
       priceMinor: null,
       stock: null,
-      variations: [{ label: "S", priceMinor: 1000, stock: 1, imageKeys: [] }],
+      variations: [
+        { label: "S", options: {}, priceMinor: 1000, stock: 1, imageKeys: [] },
+      ],
     });
     expect(body).not.toHaveProperty("priceMinor");
     expect(body).not.toHaveProperty("stock");
     expect(body).not.toHaveProperty("lengthCm");
     expect(body).toHaveProperty("variations", [
-      { label: "S", priceMinor: 1000, stock: 1, imageKeys: [] },
+      { label: "S", options: {}, priceMinor: 1000, stock: 1, imageKeys: [] },
     ]);
   });
 });
@@ -207,5 +217,29 @@ describe("errorText", () => {
     expect(errorText({ code: "SOMETHING_NEW", status: 500 })).toBe(
       "Error: The marketplace service is not available. Please try again later.",
     );
+  });
+});
+
+describe("product details and options in edits", () => {
+  it("sends attributes only when a detail changed", () => {
+    const withDetails = { ...offer, attributes: { Material: "Clay" } };
+    expect(changedFields(withDetails, draftOf(withDetails))).toEqual({});
+    expect(
+      changedFields(withDetails, {
+        ...draftOf(withDetails),
+        attributes: { Material: "Clay", Brand: "Anna" },
+      }),
+    ).toEqual({ attributes: { Material: "Clay", Brand: "Anna" } });
+  });
+  it("ignores option key order coming back from the database", () => {
+    const twoOptions: Offer = {
+      ...withVariations,
+      items: [
+        { ...withVariations.items[0], options: { Color: "Blue", Size: "S" } },
+      ],
+    };
+    const draft = draftOf(twoOptions);
+    draft.variations[0].options = { Size: "S", Color: "Blue" };
+    expect(changedFields(twoOptions, draft)).toEqual({});
   });
 });

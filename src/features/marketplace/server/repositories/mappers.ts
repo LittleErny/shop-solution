@@ -15,6 +15,7 @@ import {
   type SellerStatus,
 } from "../../types/marketplace";
 import { totals, type OfferState } from "../services/rules";
+import { optionsOf } from "../../utils/variant-options";
 
 // Canonical shop rows → Marketplace contract shapes. The only place that
 // knows both. Database enums are uppercase; the contract uses lowercase.
@@ -103,6 +104,7 @@ function toItem(item: ItemRow, offerImages: ListingImage[]): OfferItem {
     productVariantId: item.productVariantId,
     variantCode: item.productVariant.code,
     label: item.productVariant.label,
+    options: attributesOf(item.productVariant.attributes),
     priceMinor: item.priceMinor,
     currency: item.currency,
     stock,
@@ -128,6 +130,9 @@ export function toOffer(row: OfferRow): Offer {
   const images = row.images.map(toImage);
   const items = row.items.map((item) => toItem(item, images));
   const sum = totals(items);
+  const hasVariations = !(
+    row.items.length === 1 && isDefaultItem(row.items[0])
+  );
   return {
     offerId: row.id,
     productId: row.productId,
@@ -136,8 +141,9 @@ export function toOffer(row: OfferRow): Offer {
     description: row.product.description,
     categorySlug: row.product.category.slug,
     attributes: attributesOf(row.product.attributes),
-    hasVariations: !(row.items.length === 1 && isDefaultItem(row.items[0])),
+    hasVariations,
     items,
+    variationOptions: hasVariations ? optionsOf(items) : [],
     priceMinor: sum.priceMinor,
     maximumPriceMinor: sum.maximumPriceMinor,
     currency: items[0]?.currency ?? "EUR",
@@ -166,6 +172,7 @@ export function toOfferState(row: OfferRow): OfferState {
     items: row.items.map((item) => ({
       id: item.id,
       label: item.productVariant.label,
+      options: attributesOf(item.productVariant.attributes),
       isDefault: isDefaultItem(item),
       priceMinor: item.priceMinor,
       stock: item.inventory?.onHand ?? 0,

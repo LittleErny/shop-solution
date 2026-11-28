@@ -20,6 +20,7 @@ const key = (n: number) => `mkt_seller1_${String(n).padStart(32, "0")}`;
 const defaultItem: ItemState = {
   id: "item_default",
   label: "Standard",
+  options: {},
   isDefault: true,
   priceMinor: 1999,
   stock: 12,
@@ -29,6 +30,7 @@ const defaultItem: ItemState = {
 const variation = (id: string, patch: Partial<ItemState> = {}): ItemState => ({
   id,
   label: id.toUpperCase(),
+  options: {},
   isDefault: false,
   priceMinor: 1500,
   stock: 3,
@@ -98,8 +100,14 @@ describe("new offers", () => {
       createOfferSchema.parse({
         ...base,
         variations: [
-          { label: "S", priceMinor: 1000, stock: 1 },
-          { label: "M", priceMinor: 1200, stock: 0, imageKeys: [key(2)] },
+          { label: "S", options: {}, priceMinor: 1000, stock: 1 },
+          {
+            label: "M",
+            options: {},
+            priceMinor: 1200,
+            stock: 0,
+            imageKeys: [key(2)],
+          },
         ],
       }),
     );
@@ -173,6 +181,7 @@ describe("planOfferUpdate: review on edit", () => {
         {
           offerItemId: "s",
           label: "Small",
+          options: {},
           priceMinor: 1500,
           stock: 3,
           imageKeys: [],
@@ -180,6 +189,7 @@ describe("planOfferUpdate: review on edit", () => {
         {
           offerItemId: "m",
           label: "M",
+          options: {},
           priceMinor: 1500,
           stock: 3,
           imageKeys: [],
@@ -195,6 +205,7 @@ describe("planOfferUpdate: review on edit", () => {
         {
           offerItemId: "s",
           label: "S",
+          options: {},
           priceMinor: 999,
           stock: 7,
           imageKeys: [],
@@ -225,8 +236,8 @@ describe("planOfferUpdate: offer items", () => {
   it("turns variations on: new items, the default item is deactivated", () => {
     const plan = planOfferUpdate(offer(), {
       variations: [
-        { label: "S", priceMinor: 1000, stock: 1, imageKeys: [] },
-        { label: "M", priceMinor: 1100, stock: 2, imageKeys: [] },
+        { label: "S", options: {}, priceMinor: 1000, stock: 1, imageKeys: [] },
+        { label: "M", options: {}, priceMinor: 1100, stock: 2, imageKeys: [] },
       ],
     });
     expect(plan.items.map((i) => [i.id, i.label, i.isDefault])).toEqual([
@@ -266,6 +277,7 @@ describe("planOfferUpdate: offer items", () => {
         {
           offerItemId: "m",
           label: "M",
+          options: {},
           priceMinor: 1500,
           stock: 3,
           imageKeys: [],
@@ -277,7 +289,13 @@ describe("planOfferUpdate: offer items", () => {
   });
   it("refuses unknown, repeated or default-item IDs as variations", () => {
     const current = offer({ items: [variation("s")] });
-    const row = { label: "S", priceMinor: 1, stock: 1, imageKeys: [] };
+    const row = {
+      label: "S",
+      options: {},
+      priceMinor: 1,
+      stock: 1,
+      imageKeys: [],
+    };
     for (const ids of [["nope"], ["s", "s"]])
       expect(
         codeOf(() =>
@@ -319,6 +337,7 @@ describe("planOfferUpdate: offer items", () => {
             {
               offerItemId: "s",
               label: "S",
+              options: {},
               priceMinor: 1,
               stock: 1,
               imageKeys: [key(1)],
@@ -367,5 +386,49 @@ describe("catalog cursor", () => {
   });
   it("rejects a cursor that was changed", () => {
     expect(codeOf(() => decodeCursor("bm9wZQ"))).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("planOfferUpdate: variant options", () => {
+  const sized = (id: string, size: string, color: string): ItemState =>
+    variation(id, {
+      label: `${size} / ${color}`,
+      options: { Size: size, Color: color },
+    });
+  const current = offer({
+    items: [sized("a", "S", "Blue"), sized("b", "M", "Blue")],
+  });
+  const input = (aColor: string, keyOrder: "same" | "flipped" = "same") => ({
+    variations: [
+      {
+        offerItemId: "a",
+        label: `S / ${aColor}`,
+        options:
+          keyOrder === "same"
+            ? { Size: "S", Color: aColor }
+            : { Color: aColor, Size: "S" },
+        priceMinor: 1500,
+        stock: 3,
+        imageKeys: [],
+      },
+      {
+        offerItemId: "b",
+        label: "M / Blue",
+        options: { Size: "M", Color: "Blue" },
+        priceMinor: 1500,
+        stock: 3,
+        imageKeys: [],
+      },
+    ],
+  });
+  it("keeps the offer live when options only arrive in another key order", () => {
+    expect(planOfferUpdate(current, input("Blue", "flipped")).status).toBe(
+      "active",
+    );
+  });
+  it("sends it back to review when an option value changes", () => {
+    const plan = planOfferUpdate(current, input("Red"));
+    expect(plan.status).toBe("pending");
+    expect(plan.items[0].options).toEqual({ Size: "S", Color: "Red" });
   });
 });

@@ -108,7 +108,11 @@ async function saveItem(
       data: {
         priceMinor: item.priceMinor,
         productVariant: {
-          update: { label: item.label, ...measurementColumns(measurements) },
+          update: {
+            label: item.label,
+            attributes: item.options,
+            ...measurementColumns(measurements),
+          },
         },
         inventory: {
           upsert: {
@@ -128,9 +132,14 @@ async function saveItem(
       productId: offer.productId,
       code,
       label: item.label,
+      attributes: item.options,
       ...measurementColumns(measurements),
     },
-    update: { label: item.label, ...measurementColumns(measurements) },
+    update: {
+      label: item.label,
+      attributes: item.options,
+      ...measurementColumns(measurements),
+    },
     select: { id: true },
   });
   const row = await tx.offerItem.upsert({

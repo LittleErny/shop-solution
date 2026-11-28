@@ -5,12 +5,15 @@ export type OfferDraft = {
   name: string;
   description: string;
   categorySlug: string;
+  /** Product details, e.g. `{ Material: "Cotton" }`. */
+  attributes: Record<string, string>;
   imageKeys: string[];
   priceMinor: number | null;
   stock: number | null;
   variations: {
     offerItemId?: string;
     label: string;
+    options: Record<string, string>;
     priceMinor: number;
     stock: number;
     imageKeys: string[];
@@ -36,6 +39,7 @@ export const variationsOf = (offer: Offer): OfferDraft["variations"] =>
     ? offer.items.map((item) => ({
         offerItemId: item.offerItemId,
         label: item.label,
+        options: item.options,
         priceMinor: item.priceMinor,
         stock: item.stock,
         imageKeys: item.inheritsImages
@@ -51,11 +55,13 @@ export function createBody(draft: OfferDraft) {
     name: draft.name,
     description: draft.description,
     categorySlug: draft.categorySlug,
+    attributes: draft.attributes,
     imageKeys: draft.imageKeys,
     ...(hasVariations
       ? {
           variations: draft.variations.map((v) => ({
             label: v.label,
+            options: v.options,
             priceMinor: v.priceMinor,
             stock: v.stock,
             imageKeys: v.imageKeys,
@@ -82,6 +88,10 @@ export function changedFields(
     changes.description = draft.description;
   if (draft.categorySlug !== offer.categorySlug)
     changes.categorySlug = draft.categorySlug;
+  const sortedEntries = (r: Record<string, string>) =>
+    Object.entries(r).sort(([a], [b]) => a.localeCompare(b));
+  if (!same(sortedEntries(draft.attributes), sortedEntries(offer.attributes)))
+    changes.attributes = draft.attributes;
   const imageKeys = offer.images.map((image) => image.imageKey);
   if (!same(draft.imageKeys, imageKeys)) changes.imageKeys = draft.imageKeys;
 
@@ -89,12 +99,23 @@ export function changedFields(
   const after = draft.variations.map((v) => ({
     offerItemId: v.offerItemId,
     label: v.label,
+    options: v.options,
     priceMinor: v.priceMinor,
     stock: v.stock,
     imageKeys: v.imageKeys,
   }));
   if (after.length > 0) {
-    if (!same(after, before)) changes.variations = after;
+    // The database does not keep option key order; compare options sorted.
+    const normal = (list: OfferDraft["variations"]) =>
+      list.map((v) => ({
+        offerItemId: v.offerItemId,
+        label: v.label,
+        options: sortedEntries(v.options),
+        priceMinor: v.priceMinor,
+        stock: v.stock,
+        imageKeys: v.imageKeys,
+      }));
+    if (!same(normal(after), normal(before))) changes.variations = after;
   } else {
     const base = offer.items[0];
     if (before.length > 0) changes.variations = [];

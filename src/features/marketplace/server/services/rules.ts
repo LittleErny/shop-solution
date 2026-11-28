@@ -51,6 +51,7 @@ export type Measurements = Record<
 export type ItemState = {
   id: string;
   label: string;
+  options: Record<string, string>;
   isDefault: boolean;
   priceMinor: number;
   stock: number;
@@ -73,6 +74,7 @@ export type OfferState = Measurements & {
 export type PlannedItem = {
   id: string | null;
   label: string;
+  options: Record<string, string>;
   isDefault: boolean;
   priceMinor: number;
   stock: number;
@@ -104,6 +106,7 @@ export function planNewItems(input: CreateOfferInput): PlannedItem[] {
       {
         id: null,
         label: DEFAULT_LABEL,
+        options: {},
         isDefault: true,
         priceMinor: input.priceMinor ?? 0,
         stock: input.stock ?? 0,
@@ -113,6 +116,7 @@ export function planNewItems(input: CreateOfferInput): PlannedItem[] {
   return input.variations.map((v) => ({
     id: null,
     label: v.label,
+    options: v.options,
     isDefault: false,
     priceMinor: v.priceMinor,
     stock: v.stock,
@@ -159,10 +163,16 @@ const sameRecord = (a: Record<string, string>, b: Record<string, string>) => {
   );
 };
 
-/** What customers read about the items: which exist, labels and images. */
+/** What customers read about the items: which exist, labels, options and images. */
 const itemContent = (items: readonly (ItemState | PlannedItem)[]) =>
   JSON.stringify(
-    items.map((item) => [item.id, item.isDefault, item.label, item.imageKeys]),
+    items.map((item) => [
+      item.id,
+      item.isDefault,
+      item.label,
+      Object.entries(item.options).sort(),
+      item.imageKeys,
+    ]),
   );
 
 function planItems(
@@ -173,6 +183,7 @@ function planItems(
   const keep = (item: ItemState): PlannedItem => ({
     id: item.id,
     label: item.label,
+    options: item.options,
     isDefault: item.isDefault,
     priceMinor: item.priceMinor,
     stock: item.stock,
@@ -217,6 +228,7 @@ function planItems(
         {
           id: null,
           label: DEFAULT_LABEL,
+          options: {},
           isDefault: true,
           priceMinor: input.priceMinor,
           stock: input.stock,
@@ -243,6 +255,7 @@ function planItems(
     return {
       id: v.offerItemId ?? null,
       label: v.label,
+      options: v.options,
       isDefault: false,
       priceMinor: v.priceMinor,
       stock: v.stock,

@@ -51,6 +51,8 @@ export type OfferItem = {
   productVariantId: string;
   variantCode: string;
   label: string;
+  /** The variant's options, e.g. `{ "Size": "M", "Color": "Blue" }`. Empty for the default item. */
+  options: Record<string, string>;
   priceMinor: number;
   currency: string;
   /** `InventoryBalance.onHand`: what the seller has. */
@@ -75,6 +77,8 @@ export type Offer = {
   hasVariations: boolean;
   /** Active items only, in variant order. Always at least one. */
   items: OfferItem[];
+  /** The options the items vary by, in display order, with their values. */
+  variationOptions: { name: string; values: string[] }[];
   /** The cheapest item. */
   priceMinor: number;
   maximumPriceMinor: number;

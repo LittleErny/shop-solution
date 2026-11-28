@@ -113,7 +113,14 @@ const schemas: Record<string, unknown> = {
       variantCode: str({
         description: "`default` for a product without variations.",
       }),
-      label: str({ examples: ["Blue / M"] }),
+      label: str({ examples: ["M / Blue"] }),
+      options: {
+        type: "object",
+        additionalProperties: str(),
+        maxProperties: 3,
+        description:
+          'The variant\'s options (`ProductVariant.attributes`), e.g. `{ "Size": "M", "Color": "Blue" }`. Empty for the `default` item.',
+      },
       priceMinor: int({ minimum: 1, description: "VAT-inclusive cents." }),
       currency: str({ examples: ["EUR"] }),
       stock: int({
@@ -153,6 +160,13 @@ const schemas: Record<string, unknown> = {
         minItems: 1,
         items: ref("OfferItem"),
         description: "Active items only.",
+      },
+      variationOptions: {
+        type: "array",
+        maxItems: 3,
+        items: obj({ name: str(), values: { type: "array", items: str() } }),
+        description:
+          "The options the items vary by, in display order, with the values in use. Empty without variations. Use it to render option pickers.",
       },
       priceMinor: int({
         minimum: 1,
@@ -441,7 +455,7 @@ export function createMarketplaceOpenApi() {
           operationId: "updateOffer",
           summary: "Change an offer (owner only)",
           description:
-            "Send only the fields that change. Text, category, attributes, images, which variations exist, their labels or images, and measurements send an active offer back to review; price and stock do not. Any edit of a rejected offer resubmits it. `variations` replaces the whole list: keep `offerItemId` for existing rows; removed items are deactivated, not deleted, so order history keeps them. `variations: []` turns variations off and needs `priceMinor` and `stock`. Product facts can only change while no other shop sells the product. Measurements can be cleared with `null`.",
+            "Send only the fields that change. Text, category, attributes, images, which variations exist, their labels or images, and measurements send an active offer back to review; price and stock do not. Any edit of a rejected offer resubmits it. `variations` replaces the whole list: keep `offerItemId` for existing rows; removed items are deactivated, not deleted, so order history keeps them. `variations: []` turns variations off and needs `priceMinor` and `stock`. Variations either all carry `options` with the same names (at most 3) or none do; each combination appears once. Changing an option value sends an active offer back to review. Product facts can only change while no other shop sells the product. Measurements can be cleared with `null`.",
           security: session,
           parameters: [OFFER],
           requestBody: body("UpdateOfferRequest"),
@@ -638,7 +652,7 @@ export function createMarketplaceOpenApi() {
           operationId: "createOffer",
           summary: "List a new product (owner only)",
           description:
-            "Upload the images first (`uploadListingImage`). Creates a `draft` catalog product with its variants, the shop's `pending` offer, one offer item and stock balance per variant, and the image rows. Without variations send `priceMinor` and `stock` (one `default` variant); with variations each has its own. `categorySlug` must exist in `listCategories`.",
+            "Upload the images first (`uploadListingImage`). Creates a `draft` catalog product with its variants, the shop's `pending` offer, one offer item and stock balance per variant, and the image rows. Without variations send `priceMinor` and `stock` (one `default` variant); with variations each has its own price and stock and, ideally, `options` such as `{ Size: M, Color: Blue }` stored on its `ProductVariant`. `attributes` holds product details (e.g. Material). `categorySlug` must exist in `listCategories`.",
           security: session,
           parameters: [SELLER],
           requestBody: body("CreateOfferRequest"),

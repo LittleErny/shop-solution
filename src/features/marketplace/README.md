@@ -63,7 +63,7 @@ Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is intege
 | `POST /sellers/{sellerId}/approve`, `/reject` | seller moderator                              | `approveSeller`, `rejectSeller` |
 | `POST /offers/{offerId}/approve`, `/reject`   | offer moderator                               | `approveOffer`, `rejectOffer`   |
 
-**Offer shape.** An offer carries its product's name, description, category (`categorySlug`) and attributes. `items` lists its active offer items: one per variant, each with `offerItemId`, price, `stock` (`onHand`) and `available` (`onHand − held`). A product without variations has a single item whose `variantCode` is `default` (`hasVariations: false`). Carts and order lines reference `offerItemId`.
+**Offer shape.** An offer carries its product's name, description, category (`categorySlug`) and attributes. `items` lists its active offer items: one per variant, each with `offerItemId`, price, `stock` (`onHand`) and `available` (`onHand − held`). Each item has `options`, for example `{ "Size": "M", "Color": "Blue" }`, and `variationOptions` lists the option names in display order with their values, ready for option pickers. A product without variations has a single item whose `variantCode` is `default` (`hasVariations: false`). Carts and order lines reference `offerItemId`.
 
 **Catalog feed** for Search and Storefront: run a full load by following `nextCursor` until it is null, then poll with `updatedSince` set to the largest `updatedAt` you have seen. Listing edits (product facts, price, stock set by the seller, images) bump the offer's `updatedAt`. Stock changes made by checkout do not, so read `available` when you need current availability. Offers that stop being public drop out of the feed, so repeat a full load from time to time.
 
@@ -73,6 +73,9 @@ Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is intege
 - **Listing.** `createOffer` creates a `draft` `Product` with its variants, the shop's `pending` `Offer`, one `OfferItem` and `InventoryBalance` per variant, and `OfferImage` rows. A moderator moves the offer to `active` or `rejected`. Approving also activates the product while it is still `draft`. An archived product stays archived.
 - **Review on edit.** Changing text, category, attributes, images, which variations exist, their labels or images, or measurements sends an `active` offer back to `pending`. Price and stock changes do not. Any edit of a `rejected` offer resubmits it. `blocked` and `removed` offers are locked.
 - **Shared products.** Product facts (name, description, category, attributes, measurements) can only change while no other shop offers the same product (`PRODUCT_SHARED`). Price, stock and images are per offer.
+- **Variant options.** A seller defines up to 3 options (for example Size: S, M, L and Color: Blue, Red). The dashboard creates a variation for every combination; each has its own price, stock and images and can be left out. Options are stored in `ProductVariant.attributes`. Either every variation of an offer carries options with the same names or none do, and each combination appears once. Changing an option value sends an active offer back to review. Variations created before options existed keep their plain label.
+- **Product details.** `Product.attributes`, up to 10 name/value pairs such as Material or Brand.
+- **Category presets.** Choosing a category suggests its usual options and details, such as Size and Color plus Material and Fit for Clothing, or Storage plus Brand and Model for Electronics (`utils/category-presets.ts`). They are suggestions only and the server enforces none of them.
 - **Variations.** Up to 100. Removed variations are deactivated (`OfferItem.active = false`), never deleted, so carts and order history keep their references. Turning variations off reuses the product's `default` variant. Measurements are stored on each variant; the offer shows the first item's.
 - **Stock.** The seller sets `InventoryBalance.onHand`. It cannot go below `held` (`STOCK_BELOW_HELD`). Reservations and decrements belong to the checkout owner.
 - **Public reads.** An offer is public only when the offer, its shop and its product are `active` and it has an active item. Public reads never return a shop's legal name, e-mail or address.
@@ -105,16 +108,17 @@ Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is intege
 
 Code layout follows the [feature guide](../../../docs/feature-guide.md):
 
-| Path                                               | What it does                                                                    |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `schemas/marketplace.schema.ts`                    | Zod validation of every input                                                   |
-| `types/marketplace.ts`                             | Response shapes (client-safe)                                                   |
-| `server/services/rules.ts`                         | Pure business rules: visibility, review on edit, items, held stock, image keys  |
-| `server/services/*.ts`                             | Sellers, offers, images, sales                                                  |
-| `server/repositories/mappers.ts`, `image-store.ts` | Canonical rows ↔ contract shapes; image byte storage                            |
-| `server/access.ts`                                 | Session → actor and interim permissions                                         |
-| `server/api-handlers.ts`, `server/http.ts`         | One handler per route; `src/app/api/v1/marketplace/**/route.ts` re-exports them |
-| `components/`                                      | Seller dashboard                                                                |
+| Path                                                    | What it does                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `schemas/marketplace.schema.ts`                         | Zod validation of every input                                                     |
+| `types/marketplace.ts`                                  | Response shapes (client-safe)                                                     |
+| `server/services/rules.ts`                              | Pure business rules: visibility, review on edit, items, held stock, image keys    |
+| `server/services/*.ts`                                  | Sellers, offers, images, sales                                                    |
+| `server/repositories/mappers.ts`, `image-store.ts`      | Canonical rows ↔ contract shapes; image byte storage                              |
+| `server/access.ts`                                      | Session → actor and interim permissions                                           |
+| `server/api-handlers.ts`, `server/http.ts`              | One handler per route; `src/app/api/v1/marketplace/**/route.ts` re-exports them   |
+| `components/`                                           | Seller dashboard; `variant-editor.tsx` (options → variants), `details-editor.tsx` |
+| `utils/variant-options.ts`, `utils/category-presets.ts` | Option combinations and labels; suggested options and details per category        |
 
 **Depends on:** Admin & Identity (Better Auth session; `readShopActor` and `checkShopPermission` once published; moderation pages; catalog categories). **Consumers:** Storefront and Search & Recommendations (catalog reads), Analytics (catalog and sales reads). Checkout writes the orders that `listSales` reads.
 
@@ -137,6 +141,7 @@ Each is in one place, so it can be swapped without touching callers.
 4. **Stock authority.** Inventory ownership is unassigned. Marketplace writes only `onHand` for its sellers' items and never `held`.
 5. **Variant order.** `ProductVariant` and `OfferItem` have no position column, so items are returned in creation order. A seller's reordering of variations is not kept.
 6. **Image storage** and cleanup of uploads that were never attached.
+7. **Category templates.** `Category` has no column for the options or details a category expects, so the presets live in Marketplace code and are not enforced. If the class wants required attributes per category, for example "Clothing must have Size", that needs a shared template agreed with the catalog owners.
 
 ## Verification
 

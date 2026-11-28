@@ -20,6 +20,7 @@ import {
   createBody,
   type OfferDraft,
 } from "../utils/offer-changes";
+import { presetFor } from "../utils/category-presets";
 import {
   ImagePicker,
   itemKey,
@@ -28,15 +29,22 @@ import {
   TextField,
   type ImageItem,
 } from "./form-parts";
-
-type VariationRow = {
-  key: string;
-  offerItemId?: string;
-  label: string;
-  price: string;
-  stock: string;
-  images: ImageItem[];
-};
+import {
+  DetailsEditor,
+  attributesFrom,
+  detailsOf,
+  detailsProblem,
+  withPreset,
+  type DetailRow,
+} from "./details-editor";
+import {
+  VariantEditor,
+  variantProblem,
+  variantStateOf,
+  variantsOf,
+  type VariantRow,
+  type VariantState,
+} from "./variant-editor";
 
 const MEASURE_FIELDS = [
   ["lengthCm", "Length (cm)"],
@@ -96,6 +104,10 @@ export function ProductForm({
   const [name, setName] = useState(offer?.name ?? "");
   const [description, setDescription] = useState(offer?.description ?? "");
   const [category, setCategory] = useState<string>(offer?.categorySlug ?? "");
+  const preset = presetFor(category);
+  const [details, setDetails] = useState<DetailRow[]>(() =>
+    detailsOf(offer?.attributes ?? {}, presetFor(offer?.categorySlug ?? "")),
+  );
   const [images, setImages] = useState<ImageItem[]>(
     offer ? imagesOf(offer.images) : [],
   );
@@ -113,31 +125,31 @@ export function ProductForm({
   const [variationsOn, setVariationsOn] = useState(
     offer?.hasVariations ?? false,
   );
-  const [variations, setVariations] = useState<VariationRow[]>(
-    offer?.items
-      .filter(() => offer.hasVariations)
-      .map((item) => ({
-        key: itemKey(),
-        offerItemId: item.offerItemId,
-        label: item.label,
-        price: priceText(item.priceMinor),
-        stock: String(item.stock),
-        images: item.inheritsImages ? [] : imagesOf(item.images),
-      })) ?? [],
+  const [variants, setVariants] = useState<VariantState>(() =>
+    variantStateOf(offer, imagesOf),
   );
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const updateRow = (key: string, patch: Partial<VariationRow>) =>
-    setVariations((rows) =>
-      rows.map((row) => (row.key === key ? { ...row, ...patch } : row)),
-    );
-  const addRow = () =>
-    setVariations((rows) => [
-      ...rows,
-      { key: itemKey(), label: "", price: "", stock: "", images: [] },
-    ]);
+  function chooseCategory(slug: string) {
+    setCategory(slug);
+    // Category presets: suggest its details and, before any are set, its options.
+    setDetails((rows) => withPreset(rows, presetFor(slug)));
+  }
+
+  function toggleVariations(on: boolean) {
+    setVariationsOn(on);
+    if (on && variants.options.length === 0)
+      setVariants({
+        ...variants,
+        options: preset.options.slice(0, 1).map((o) => ({
+          key: itemKey(),
+          name: o.name,
+          values: "",
+        })),
+      });
+  }
 
   function validate(): string | null {
     if (name.trim().length < 2)
@@ -146,16 +158,15 @@ export function ProductForm({
     if (images.length === 0 && (!offer || offer.images.length > 0))
       return "Error: Please add at least one product image.";
     if (variationsOn) {
-      if (variations.length === 0)
-        return "Error: Add a variation or turn variations off.";
-      for (const [index, row] of variations.entries()) {
-        const where = `variation ${index + 1}`;
-        if (!row.label.trim())
-          return `Error: Please enter a label for ${where}.`;
-        if (parsePriceMinor(row.price) === null)
-          return `Error: Please enter a price like 24.90 for ${where}.`;
+      const problem = variantProblem(variants);
+      if (problem) return problem;
+      for (const { label, row } of variantsOf(variants)) {
+        if (!row.included) continue;
+        const price = parsePriceMinor(row.price);
+        if (price === null || price === 0)
+          return `Error: Please enter a price like 24.90 for ${label}.`;
         if (parseStock(row.stock) === null)
-          return `Error: Stock must be a whole number, 0 or more, for ${where}.`;
+          return `Error: Stock must be a whole number, 0 or more, for ${label}.`;
       }
     } else {
       if (parsePriceMinor(price) === null || parsePriceMinor(price) === 0)
@@ -163,6 +174,8 @@ export function ProductForm({
       if (parseStock(stock) === null)
         return "Error: Stock must be a whole number, 0 or more.";
     }
+    const detailIssue = detailsProblem(details);
+    if (detailIssue) return detailIssue;
     for (const [key, label] of MEASURE_FIELDS) {
       const text = measures[key].trim().replace(",", ".");
       if (text && !(Number(text) > 0))
@@ -202,14 +215,19 @@ export function ProductForm({
       const mainImages = await upload(images);
       if (typeof mainImages === "string") return setError(mainImages);
       setImages(mainImages);
-      const rows: VariationRow[] = [];
+      const chosen: (ReturnType<typeof variantsOf>[number] & {
+        row: VariantRow;
+      })[] = [];
       if (variationsOn) {
-        for (const row of variations) {
-          const rowImages = await upload(row.images);
+        const rows = { ...variants.rows };
+        for (const variant of variantsOf(variants)) {
+          if (!variant.row.included) continue;
+          const rowImages = await upload(variant.row.images);
           if (typeof rowImages === "string") return setError(rowImages);
-          rows.push({ ...row, images: rowImages });
+          rows[variant.key] = { ...variant.row, images: rowImages };
+          chosen.push({ ...variant, row: rows[variant.key] });
         }
-        setVariations(rows);
+        setVariants({ ...variants, rows });
       }
       const measure = (key: MeasureKey) => {
         const text = measures[key].trim().replace(",", ".");
@@ -219,12 +237,14 @@ export function ProductForm({
         name: name.trim(),
         description: description.trim(),
         categorySlug: category,
+        attributes: attributesFrom(details),
         imageKeys: mainImages.map((item) => item.imageKey!),
         priceMinor: variationsOn ? null : parsePriceMinor(price),
         stock: variationsOn ? null : parseStock(stock),
-        variations: rows.map((row) => ({
+        variations: chosen.map(({ label, options, row }) => ({
           offerItemId: row.offerItemId,
-          label: row.label.trim(),
+          label,
+          options,
           priceMinor: parsePriceMinor(row.price)!,
           stock: parseStock(row.stock)!,
           imageKeys: row.images.map((item) => item.imageKey!),
@@ -312,7 +332,7 @@ export function ProductForm({
                     : "Categories come from the shared shop catalog."
               }
               value={category}
-              onChange={setCategory}
+              onChange={chooseCategory}
               disabled={!Array.isArray(categories)}
               options={[
                 {
@@ -353,16 +373,14 @@ export function ProductForm({
             <CardTitle className="text-base">Pricing and inventory</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-9 items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                className="size-4 accent-primary"
                 checked={variationsOn}
-                onChange={(event) => {
-                  setVariationsOn(event.target.checked);
-                  if (event.target.checked && variations.length === 0) addRow();
-                }}
+                onChange={(event) => toggleVariations(event.target.checked)}
               />
-              This product has variations (for example sizes or colours)
+              This product comes in different options, such as sizes or colors
             </label>
             {!variationsOn ? (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -382,76 +400,11 @@ export function ProductForm({
                 />
               </div>
             ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  The product price is the cheapest variation and the stock is
-                  the sum of all variations.
-                </p>
-                {variations.map((row, index) => (
-                  <fieldset
-                    key={row.key}
-                    className="space-y-3 rounded-md border p-3"
-                  >
-                    <legend className="px-1 text-sm font-medium">
-                      Variation {index + 1}
-                    </legend>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <TextField
-                        label="Label"
-                        hint="For example Blue / M."
-                        value={row.label}
-                        onChange={(label) => updateRow(row.key, { label })}
-                        maxLength={80}
-                      />
-                      <TextField
-                        label="Price incl. VAT (€)"
-                        inputMode="decimal"
-                        value={row.price}
-                        onChange={(value) =>
-                          updateRow(row.key, { price: value })
-                        }
-                      />
-                      <TextField
-                        label="Stock"
-                        inputMode="numeric"
-                        value={row.stock}
-                        onChange={(value) =>
-                          updateRow(row.key, { stock: value })
-                        }
-                      />
-                    </div>
-                    <ImagePicker
-                      label={`Images of variation ${index + 1}`}
-                      hint="Optional. Without images the variation shows the product images."
-                      images={row.images}
-                      onChange={(rowImages) =>
-                        updateRow(row.key, { images: rowImages })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        setVariations((rows) =>
-                          rows.filter((r) => r.key !== row.key),
-                        )
-                      }
-                    >
-                      Remove variation {index + 1}
-                    </Button>
-                  </fieldset>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addRow}
-                  disabled={variations.length >= 100}
-                >
-                  Add variation
-                </Button>
-              </div>
+              <VariantEditor
+                state={variants}
+                onChange={setVariants}
+                preset={preset}
+              />
             )}
           </CardContent>
         </Card>
@@ -459,20 +412,28 @@ export function ProductForm({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Product details</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              {category
+                ? "Suggested for this category. Fill in what applies; all optional."
+                : "Choose a category to see suggested details."}
+            </p>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-4">
-            {MEASURE_FIELDS.map(([key, label]) => (
-              <TextField
-                key={key}
-                label={label}
-                hint="Optional."
-                inputMode="decimal"
-                value={measures[key]}
-                onChange={(value) =>
-                  setMeasures((current) => ({ ...current, [key]: value }))
-                }
-              />
-            ))}
+          <CardContent className="space-y-6">
+            <DetailsEditor rows={details} onChange={setDetails} />
+            <div className="grid gap-4 sm:grid-cols-4">
+              {MEASURE_FIELDS.map(([key, label]) => (
+                <TextField
+                  key={key}
+                  label={label}
+                  hint="Optional."
+                  inputMode="decimal"
+                  value={measures[key]}
+                  onChange={(value) =>
+                    setMeasures((current) => ({ ...current, [key]: value }))
+                  }
+                />
+              ))}
+            </div>
           </CardContent>
         </Card>
       </fieldset>
