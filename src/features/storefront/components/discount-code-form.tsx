@@ -50,7 +50,9 @@ export default function DiscountCodeForm({
           name="discountCode"
           pattern="[A-Za-z0-9_]*"
           onChange={(event) => {
-            const sanitized = event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '');
+            const sanitized = event.target.value
+              .toUpperCase()
+              .replace(/[^A-Z0-9_]/g, "");
             onValueChange(sanitized);
           }}
           placeholder="Enter discount code"

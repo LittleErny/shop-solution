@@ -14,7 +14,14 @@ export interface Address {
 
 export interface SavedPaymentMethod {
   id: string;
-  brand: 'Visa' | 'Mastercard' | 'American Express' | 'Maestro' | 'Discover' | 'Diners Club' | 'generic';
+  brand:
+    | "Visa"
+    | "Mastercard"
+    | "American Express"
+    | "Maestro"
+    | "Discover"
+    | "Diners Club"
+    | "generic";
   last4: string;
   expiry: string;
   cardholderName: string;
@@ -59,7 +66,7 @@ export interface CheckoutCartItem {
   lineTotal: number;
 }
 
-export type LogisticsShippingMethodCode = 'STANDARD' | 'EXPRESS';
+export type LogisticsShippingMethodCode = "STANDARD" | "EXPRESS";
 
 export interface NormalizedLogisticsAddress {
   recipientName: string;
@@ -87,7 +94,7 @@ export interface CheckoutOrderSummary {
   vatRate: number; // e.g. 0.19 (19%)
   vatAmount: number;
   totalAmount: number;
-  currency: 'EUR';
+  currency: "EUR";
 }
 
 export interface CheckoutData {
@@ -103,11 +110,11 @@ export interface CheckoutData {
   subtotal: number;
   discountAmount: number;
   totalAmount: number;
-  currency: 'EUR';
+  currency: "EUR";
 }
 
 export interface ConfirmedOrder extends CheckoutData {
   orderId: string;
-  status: 'confirmed';
+  status: "confirmed";
   createdAt: string;
 }

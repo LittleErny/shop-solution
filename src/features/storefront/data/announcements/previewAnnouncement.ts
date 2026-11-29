@@ -7,11 +7,11 @@
  * of a production build. Delete it once Marketing provides real campaigns.
  */
 
-import { ROUTES } from '@/features/storefront/utils/routes';
-import type { AnnouncementPromo } from '@/features/storefront/types/announcement';
+import { ROUTES } from "@/features/storefront/utils/routes";
+import type { AnnouncementPromo } from "@/features/storefront/types/announcement";
 
 export const previewPromo: AnnouncementPromo = {
-  message: 'Seasonal sale — up to 40% off',
-  ctaLabel: 'Shop now',
+  message: "Seasonal sale — up to 40% off",
+  ctaLabel: "Shop now",
   href: ROUTES.catalogue,
 };

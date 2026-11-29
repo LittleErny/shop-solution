@@ -1,4 +1,4 @@
-'use client'; // Error boundaries must be Client Components
+"use client"; // Error boundaries must be Client Components
 
 /**
  * Product page error state — ui-spec §5 "Error"
@@ -7,11 +7,17 @@
  * the real API replaces the mock). `retry` re-renders the segment (Next 16).
  */
 
-import { useEffect } from 'react';
-import Link from 'next/link';
-import { ROUTES } from '@/features/storefront/utils/routes';
+import { useEffect } from "react";
+import Link from "next/link";
+import { ROUTES } from "@/features/storefront/utils/routes";
 
-export default function ProductError({ error, retry }: { error: unknown; retry: () => void }) {
+export default function ProductError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -21,17 +27,26 @@ export default function ProductError({ error, retry }: { error: unknown; retry: 
       <div
         role="alert"
         className="card p-8 flex flex-col gap-4"
-        style={{ borderLeft: '4px solid var(--color-error)' }}
+        style={{ borderLeft: "4px solid var(--color-error)" }}
       >
-        <h1 className="text-xl font-bold" style={{ color: 'var(--color-text-main)' }}>
-          <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>⚠ </span>
+        <h1
+          className="text-xl font-bold"
+          style={{ color: "var(--color-text-main)" }}
+        >
+          <span aria-hidden="true" style={{ color: "var(--color-error)" }}>
+            ⚠{" "}
+          </span>
           Something went wrong
         </h1>
-        <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
           Could not load product details. Please try again later.
         </p>
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" className="btn btn-primary" onClick={() => retry()}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => retry()}
+          >
             Try again
           </button>
           <Link href={ROUTES.home} className="text-sm font-semibold underline">

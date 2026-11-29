@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Wishlist Page — customer's saved items
@@ -9,13 +9,17 @@
  * or remove them from their wishlist.
  */
 
-import { useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useWishlistProducts, removeFromWishlist, clearWishlist } from '@/features/storefront/utils/wishlist-store';
-import { addToCart } from '@/features/storefront/utils/cart-store';
-import { formatCurrency } from '@/features/storefront/utils/pricing';
-import { ROUTES, productUrl } from '@/features/storefront/utils/routes';
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  useWishlistProducts,
+  removeFromWishlist,
+  clearWishlist,
+} from "@/features/storefront/utils/wishlist-store";
+import { addToCart } from "@/features/storefront/utils/cart-store";
+import { formatCurrency } from "@/features/storefront/utils/pricing";
+import { ROUTES, productUrl } from "@/features/storefront/utils/routes";
 
 export default function WishlistPage() {
   const products = useWishlistProducts();
@@ -40,28 +44,41 @@ export default function WishlistPage() {
   return (
     <div className="max-w-screen-xl mx-auto px-4 py-8 flex flex-col gap-6">
       {/* ── Breadcrumb ── */}
-      <nav aria-label="Breadcrumb" className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+      <nav
+        aria-label="Breadcrumb"
+        className="text-sm"
+        style={{ color: "var(--color-text-muted)" }}
+      >
         <ol className="flex items-center gap-2">
           <li>
             <Link href={ROUTES.home}>Home</Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page" style={{ color: 'var(--color-text-main)' }}>
+          <li aria-current="page" style={{ color: "var(--color-text-main)" }}>
             Wishlist
           </li>
         </ol>
       </nav>
 
       {/* ── Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--color-border)' }}>
+      <div
+        className="flex flex-wrap items-center justify-between gap-4 border-b pb-4"
+        style={{ borderColor: "var(--color-border)" }}
+      >
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--color-text-main)' }}>
+          <h1
+            className="text-2xl font-bold"
+            style={{ color: "var(--color-text-main)" }}
+          >
             My Wishlist
           </h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--color-text-muted)' }}>
+          <p
+            className="text-sm mt-1"
+            style={{ color: "var(--color-text-muted)" }}
+          >
             {products.length === 0
-              ? 'No items saved'
-              : `${products.length} ${products.length === 1 ? 'item' : 'items'} saved`}
+              ? "No items saved"
+              : `${products.length} ${products.length === 1 ? "item" : "items"} saved`}
           </p>
         </div>
 
@@ -70,10 +87,10 @@ export default function WishlistPage() {
             type="button"
             onClick={() => {
               clearWishlist();
-              setStatusMessage('All items removed from wishlist.');
+              setStatusMessage("All items removed from wishlist.");
             }}
             className="text-sm underline hover:no-underline"
-            style={{ color: 'var(--color-text-muted)' }}
+            style={{ color: "var(--color-text-muted)" }}
           >
             Clear wishlist
           </button>
@@ -87,9 +104,9 @@ export default function WishlistPage() {
           aria-live="polite"
           className="p-3 text-sm flex items-center justify-between gap-2"
           style={{
-            background: 'var(--color-primary-subtle)',
-            color: 'var(--color-primary)',
-            borderRadius: 'var(--radius)',
+            background: "var(--color-primary-subtle)",
+            color: "var(--color-primary)",
+            borderRadius: "var(--radius)",
           }}
         >
           <span>{statusMessage}</span>
@@ -109,14 +126,17 @@ export default function WishlistPage() {
         <div
           className="card p-12 text-center flex flex-col items-center justify-center gap-4 my-6"
           style={{
-            background: 'var(--color-canvas)',
-            border: '1px solid var(--color-frame)',
-            borderRadius: 'var(--radius)',
+            background: "var(--color-canvas)",
+            border: "1px solid var(--color-frame)",
+            borderRadius: "var(--radius)",
           }}
         >
           <div
             className="w-16 h-16 rounded-full flex items-center justify-center"
-            style={{ background: 'var(--color-primary-subtle)', color: 'var(--color-primary)' }}
+            style={{
+              background: "var(--color-primary-subtle)",
+              color: "var(--color-primary)",
+            }}
             aria-hidden="true"
           >
             <svg
@@ -134,11 +154,18 @@ export default function WishlistPage() {
               />
             </svg>
           </div>
-          <h2 className="text-xl font-bold" style={{ color: 'var(--color-text-main)' }}>
+          <h2
+            className="text-xl font-bold"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Your wishlist is empty
           </h2>
-          <p className="text-sm max-w-md" style={{ color: 'var(--color-text-muted)' }}>
-            Explore our product catalog and click the heart icon on any product to save it to your wishlist for later.
+          <p
+            className="text-sm max-w-md"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            Explore our product catalog and click the heart icon on any product
+            to save it to your wishlist for later.
           </p>
           <Link href={ROUTES.catalogue} className="btn btn-primary mt-2">
             Explore products
@@ -150,9 +177,12 @@ export default function WishlistPage() {
             <li
               key={product.productId}
               className="card product-card flex flex-col overflow-hidden h-full relative"
-              style={{ color: 'var(--color-text-main)' }}
+              style={{ color: "var(--color-text-main)" }}
             >
-              <div className="relative w-full aspect-square" style={{ background: 'var(--color-neutral-100)' }}>
+              <div
+                className="relative w-full aspect-square"
+                style={{ background: "var(--color-neutral-100)" }}
+              >
                 <Image
                   src={product.images[0]}
                   alt={product.name}
@@ -164,10 +194,10 @@ export default function WishlistPage() {
                   <span
                     className="absolute top-2 left-2 text-xs font-semibold px-2.5 py-0.5"
                     style={{
-                      background: 'var(--color-canvas)',
-                      border: '1px solid var(--color-frame)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--color-text-muted)',
+                      background: "var(--color-canvas)",
+                      border: "1px solid var(--color-frame)",
+                      borderRadius: "var(--radius)",
+                      color: "var(--color-text-muted)",
                     }}
                   >
                     Out of stock
@@ -179,7 +209,7 @@ export default function WishlistPage() {
                   onClick={() => handleRemove(product.productId, product.name)}
                   aria-label={`Remove ${product.name} from wishlist`}
                   className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 hover:bg-white shadow-sm transition-colors"
-                  style={{ color: 'var(--color-neutral-600)' }}
+                  style={{ color: "var(--color-neutral-600)" }}
                   title="Remove from wishlist"
                 >
                   <svg
@@ -191,27 +221,48 @@ export default function WishlistPage() {
                     strokeWidth={2}
                     aria-hidden="true"
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 18L18 6M6 6l12 12"
+                    />
                   </svg>
                 </button>
               </div>
 
               <div className="flex flex-col flex-1 gap-2 p-4">
-                <p className="text-xs uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                <p
+                  className="text-xs uppercase tracking-wider"
+                  style={{ color: "var(--color-text-muted)" }}
+                >
                   {product.category} · {product.sellerName}
                 </p>
-                <Link href={productUrl(product.productId)} className="hover:underline">
-                  <h3 className="text-base font-bold line-clamp-1">{product.name}</h3>
+                <Link
+                  href={productUrl(product.productId)}
+                  className="hover:underline"
+                >
+                  <h3 className="text-base font-bold line-clamp-1">
+                    {product.name}
+                  </h3>
                 </Link>
-                <p className="text-sm flex-1 line-clamp-2" style={{ color: 'var(--color-text-muted)' }}>
+                <p
+                  className="text-sm flex-1 line-clamp-2"
+                  style={{ color: "var(--color-text-muted)" }}
+                >
                   {product.summary}
                 </p>
                 <p className="flex items-center gap-2 mt-1">
-                  <span className="text-lg font-bold" style={{ color: 'var(--color-primary)' }}>
+                  <span
+                    className="text-lg font-bold"
+                    style={{ color: "var(--color-primary)" }}
+                  >
                     {formatCurrency(product.price)}
                   </span>
                   {product.originalPrice !== undefined && (
-                    <span className="text-sm line-through" style={{ color: 'var(--color-text-muted)' }}>
+                    <span
+                      className="text-sm line-through"
+                      style={{ color: "var(--color-text-muted)" }}
+                    >
                       <span className="sr-only">Former price: </span>
                       {formatCurrency(product.originalPrice)}
                     </span>
@@ -221,18 +272,22 @@ export default function WishlistPage() {
                 <div className="flex flex-col gap-2 mt-2">
                   <button
                     type="button"
-                    onClick={() => handleAddToCart(product.productId, product.name)}
+                    onClick={() =>
+                      handleAddToCart(product.productId, product.name)
+                    }
                     disabled={!product.inStock}
                     className="btn btn-primary w-full text-sm"
                   >
-                    {product.inStock ? 'Add to cart' : 'Out of stock'}
+                    {product.inStock ? "Add to cart" : "Out of stock"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleMoveToCart(product.productId, product.name)}
+                    onClick={() =>
+                      handleMoveToCart(product.productId, product.name)
+                    }
                     disabled={!product.inStock}
                     className="text-xs text-center underline hover:no-underline py-1"
-                    style={{ color: 'var(--color-accent)' }}
+                    style={{ color: "var(--color-accent)" }}
                   >
                     Move to cart
                   </button>

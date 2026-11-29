@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ProductPurchasePanel — ui-spec §3.3
@@ -23,15 +23,20 @@
  * header badge updates by itself.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Image from 'next/image';
-import QuantityControl from '@/features/storefront/components/QuantityControl';
-import PurchaseToast, { type ToastData } from '@/features/storefront/components/PurchaseToast';
-import StickyAddToCart from '@/features/storefront/components/StickyAddToCart';
-import { useProductSelection } from '@/features/storefront/components/ProductSelectionContext';
-import { addToCart } from '@/features/storefront/utils/cart-store';
-import { toggleWishlist, useIsInWishlist } from '@/features/storefront/utils/wishlist-store';
-import { Product } from '@/features/storefront/types/product';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
+import QuantityControl from "@/features/storefront/components/QuantityControl";
+import PurchaseToast, {
+  type ToastData,
+} from "@/features/storefront/components/PurchaseToast";
+import StickyAddToCart from "@/features/storefront/components/StickyAddToCart";
+import { useProductSelection } from "@/features/storefront/components/ProductSelectionContext";
+import { addToCart } from "@/features/storefront/utils/cart-store";
+import {
+  toggleWishlist,
+  useIsInWishlist,
+} from "@/features/storefront/utils/wishlist-store";
+import { Product } from "@/features/storefront/types/product";
 
 /** How long the Add to cart button shows "✓ Added" */
 const JUST_ADDED_MS = 2000;
@@ -48,10 +53,14 @@ export default function ProductPurchasePanel({
   // Selections come from the page-wide context; local state is the fallback
   // when the panel is used without a ProductSelectionProvider.
   const shared = useProductSelection();
-  const [localSelections, setLocalSelections] = useState<Record<string, string>>({});
+  const [localSelections, setLocalSelections] = useState<
+    Record<string, string>
+  >({});
   const selections = shared?.selections ?? localSelections;
   const select =
-    shared?.select ?? ((label: string, option: string) => setLocalSelections((c) => ({ ...c, [label]: option })));
+    shared?.select ??
+    ((label: string, option: string) =>
+      setLocalSelections((c) => ({ ...c, [label]: option })));
 
   const [quantity, setQuantity] = useState(1);
   const [toast, setToast] = useState<ToastData | null>(null);
@@ -59,7 +68,10 @@ export default function ProductPurchasePanel({
   const [stickyVisible, setStickyVisible] = useState(false);
   const [attentionLabel, setAttentionLabel] = useState<string | null>(null);
   /** Heart animation to play; `id` changes on every click so it restarts */
-  const [heartAnim, setHeartAnim] = useState<{ kind: 'add' | 'remove'; id: number } | null>(null);
+  const [heartAnim, setHeartAnim] = useState<{
+    kind: "add" | "remove";
+    id: number;
+  } | null>(null);
   const justAddedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attentionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -71,7 +83,9 @@ export default function ProductPurchasePanel({
   const canAdd = product.inStock && !needsOption;
   const chosenVariation =
     variations.length > 0 && !needsOption
-      ? variations.map((group) => `${group.label}: ${selections[group.label]}`).join(', ')
+      ? variations
+          .map((group) => `${group.label}: ${selections[group.label]}`)
+          .join(", ")
       : null;
 
   useEffect(
@@ -79,7 +93,7 @@ export default function ProductPurchasePanel({
       if (justAddedTimer.current) clearTimeout(justAddedTimer.current);
       if (attentionTimer.current) clearTimeout(attentionTimer.current);
     },
-    []
+    [],
   );
 
   // Show the sticky bar once the Add to cart row has scrolled up out of view
@@ -88,7 +102,9 @@ export default function ProductPurchasePanel({
     const row = actionsRef.current;
     if (!row || !product.inStock) return;
     const observer = new IntersectionObserver(([entry]) => {
-      setStickyVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      setStickyVisible(
+        !entry.isIntersecting && entry.boundingClientRect.top < 0,
+      );
     });
     observer.observe(row);
     return () => observer.disconnect();
@@ -97,31 +113,54 @@ export default function ProductPurchasePanel({
   const handleAddToCart = () => {
     if (!canAdd) return;
     addToCart(product.productId, chosenVariation, quantity);
-    setToast({ id: Date.now(), kind: 'cart', product, variation: chosenVariation, quantity });
+    setToast({
+      id: Date.now(),
+      kind: "cart",
+      product,
+      variation: chosenVariation,
+      quantity,
+    });
     setQuantity(1);
     setJustAdded(true);
     if (justAddedTimer.current) clearTimeout(justAddedTimer.current);
-    justAddedTimer.current = setTimeout(() => setJustAdded(false), JUST_ADDED_MS);
+    justAddedTimer.current = setTimeout(
+      () => setJustAdded(false),
+      JUST_ADDED_MS,
+    );
   };
 
   /** From the sticky bar: scroll to the first unchosen group and highlight it. */
   const handleChooseOptions = () => {
     const group = missing[0];
     if (!group) return;
-    const fieldset = document.getElementById(variationId(product.productId, group.label));
+    const fieldset = document.getElementById(
+      variationId(product.productId, group.label),
+    );
     if (!fieldset) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    fieldset.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-    fieldset.querySelector('button')?.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    fieldset.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "center",
+    });
+    fieldset.querySelector("button")?.focus({ preventScroll: true });
     setAttentionLabel(group.label);
     if (attentionTimer.current) clearTimeout(attentionTimer.current);
-    attentionTimer.current = setTimeout(() => setAttentionLabel(null), ATTENTION_MS);
+    attentionTimer.current = setTimeout(
+      () => setAttentionLabel(null),
+      ATTENTION_MS,
+    );
   };
 
   const handleToggleWishlist = () => {
     const added = toggleWishlist(product.productId);
-    setToast({ id: Date.now(), kind: added ? 'wishlist-add' : 'wishlist-remove', product });
-    setHeartAnim({ kind: added ? 'add' : 'remove', id: Date.now() });
+    setToast({
+      id: Date.now(),
+      kind: added ? "wishlist-add" : "wishlist-remove",
+      product,
+    });
+    setHeartAnim({ kind: added ? "add" : "remove", id: Date.now() });
   };
 
   return (
@@ -132,12 +171,25 @@ export default function ProductPurchasePanel({
           <fieldset
             key={group.label}
             id={variationId(product.productId, group.label)}
-            className={attentionLabel === group.label ? 'pdp-variation is-attention' : 'pdp-variation'}
+            className={
+              attentionLabel === group.label
+                ? "pdp-variation is-attention"
+                : "pdp-variation"
+            }
           >
-            <legend className="text-sm mb-2" style={{ color: 'var(--color-text-main)' }}>
-              <span className="font-semibold">{group.label}:</span>{' '}
-              <span style={{ color: selected ? 'var(--color-text-main)' : 'var(--color-text-muted)' }}>
-                {selected ?? 'Please choose'}
+            <legend
+              className="text-sm mb-2"
+              style={{ color: "var(--color-text-main)" }}
+            >
+              <span className="font-semibold">{group.label}:</span>{" "}
+              <span
+                style={{
+                  color: selected
+                    ? "var(--color-text-main)"
+                    : "var(--color-text-muted)",
+                }}
+              >
+                {selected ?? "Please choose"}
               </span>
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -149,12 +201,20 @@ export default function ProductPurchasePanel({
                     type="button"
                     aria-pressed={option === selected}
                     onClick={() => select(group.label, option)}
-                    className={swatch ? 'option-btn pdp-option--swatch' : 'option-btn'}
-                    style={{ minWidth: '3rem' }}
+                    className={
+                      swatch ? "option-btn pdp-option--swatch" : "option-btn"
+                    }
+                    style={{ minWidth: "3rem" }}
                   >
                     {swatch && (
                       <span className="pdp-option__swatch" aria-hidden="true">
-                        <Image src={swatch} alt="" fill sizes="28px" style={{ objectFit: 'cover' }} />
+                        <Image
+                          src={swatch}
+                          alt=""
+                          fill
+                          sizes="28px"
+                          style={{ objectFit: "cover" }}
+                        />
                       </span>
                     )}
                     {option}
@@ -169,7 +229,11 @@ export default function ProductPurchasePanel({
       {deliveryInfo}
 
       <div>
-        <QuantityControl value={quantity} onChange={setQuantity} label="Quantity" />
+        <QuantityControl
+          value={quantity}
+          onChange={setQuantity}
+          label="Quantity"
+        />
       </div>
 
       <div ref={actionsRef} className="flex items-stretch gap-3">
@@ -177,32 +241,49 @@ export default function ProductPurchasePanel({
           type="button"
           onClick={handleAddToCart}
           disabled={!canAdd}
-          aria-describedby={product.inStock && needsOption ? 'variation-hint' : undefined}
+          aria-describedby={
+            product.inStock && needsOption ? "variation-hint" : undefined
+          }
           className="btn btn-primary flex-1"
-          style={{ minHeight: '48px' }}
+          style={{ minHeight: "48px" }}
         >
-          {!product.inStock ? 'Out of stock' : justAdded ? '✓ Added' : 'Add to cart'}
+          {!product.inStock
+            ? "Out of stock"
+            : justAdded
+              ? "✓ Added"
+              : "Add to cart"}
         </button>
         <button
           type="button"
           onClick={handleToggleWishlist}
-          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          aria-label={
+            isWishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
           aria-pressed={isWishlisted}
-          title={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+          title={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
           className="pdp-wishlist-btn"
         >
-          {heartAnim?.kind === 'add' && (
-            <span key={`burst-${heartAnim.id}`} className="pdp-heart-burst" aria-hidden="true">
+          {heartAnim?.kind === "add" && (
+            <span
+              key={`burst-${heartAnim.id}`}
+              className="pdp-heart-burst"
+              aria-hidden="true"
+            >
               {[0, 60, 120, 180, 240, 300].map((angle) => (
-                <span key={angle} style={{ '--angle': `${angle}deg` } as React.CSSProperties} />
+                <span
+                  key={angle}
+                  style={{ "--angle": `${angle}deg` } as React.CSSProperties}
+                />
               ))}
             </span>
           )}
           <svg
-            key={heartAnim?.id ?? 'heart'}
+            key={heartAnim?.id ?? "heart"}
             xmlns="http://www.w3.org/2000/svg"
-            className={`h-6 w-6 pdp-heart${heartAnim ? ` pdp-heart--${heartAnim.kind}` : ''}`}
-            fill={isWishlisted ? 'currentColor' : 'none'}
+            className={`h-6 w-6 pdp-heart${heartAnim ? ` pdp-heart--${heartAnim.kind}` : ""}`}
+            fill={isWishlisted ? "currentColor" : "none"}
             viewBox="0 0 24 24"
             stroke="currentColor"
             strokeWidth={1.5}
@@ -218,9 +299,14 @@ export default function ProductPurchasePanel({
       </div>
 
       {product.inStock && needsOption && (
-        <p id="variation-hint" className="text-xs -mt-2" style={{ color: 'var(--color-text-muted)' }}>
-          Please choose {formatList(missing.map((group) => `a ${group.label.toLowerCase()}`))} to add this product to
-          your cart.
+        <p
+          id="variation-hint"
+          className="text-xs -mt-2"
+          style={{ color: "var(--color-text-muted)" }}
+        >
+          Please choose{" "}
+          {formatList(missing.map((group) => `a ${group.label.toLowerCase()}`))}{" "}
+          to add this product to your cart.
         </p>
       )}
 
@@ -237,17 +323,21 @@ export default function ProductPurchasePanel({
         />
       )}
 
-      <PurchaseToast toast={toast} onClose={() => setToast(null)} raised={stickyVisible} />
+      <PurchaseToast
+        toast={toast}
+        onClose={() => setToast(null)}
+        raised={stickyVisible}
+      />
     </div>
   );
 }
 
 function variationId(productId: string, label: string) {
-  return `variation-${productId}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  return `variation-${productId}-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
 /** ["a size"] → "a size"; ["a colour", "a size"] → "a colour and a size" */
 function formatList(items: string[]): string {
-  if (items.length <= 1) return items.join('');
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

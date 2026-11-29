@@ -18,8 +18,8 @@
  * The header navigation does not change.
  */
 
-import type { SaleNavItem } from '@/features/storefront/types/sale';
+import type { SaleNavItem } from "@/features/storefront/types/sale";
 
 export async function loadSaleNavigation(): Promise<SaleNavItem> {
-  return { label: 'Sale', href: null };
+  return { label: "Sale", href: null };
 }

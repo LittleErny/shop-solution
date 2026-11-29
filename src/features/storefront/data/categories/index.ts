@@ -1,1 +1,1 @@
-export * from './catalogueCategories';
+export * from "./catalogueCategories";

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ShareButton — product page "Share" menu.
@@ -14,17 +14,29 @@
  * Styles: .pdp-share* in globals.css.
  */
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const COPIED_MS = 2000;
 const subscribeNoop = () => () => {};
 const getCanNativeShare = () =>
-  typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  typeof navigator !== "undefined" && typeof navigator.share === "function";
 
 export default function ShareButton({ title }: { title: string }) {
   const [open, setOpen] = useState(false);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const canNativeShare = useSyncExternalStore(subscribeNoop, getCanNativeShare, () => false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const canNativeShare = useSyncExternalStore(
+    subscribeNoop,
+    getCanNativeShare,
+    () => false,
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -44,17 +56,17 @@ export default function ShareButton({ title }: { title: string }) {
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [open]);
 
-  const pageUrl = () => window.location.href.split('#')[0];
+  const pageUrl = () => window.location.href.split("#")[0];
 
-  const flashCopyState = (state: 'copied' | 'failed') => {
+  const flashCopyState = (state: "copied" | "failed") => {
     setCopyState(state);
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => {
-      setCopyState('idle');
+      setCopyState("idle");
       setOpen(false);
     }, COPIED_MS);
   };
@@ -62,9 +74,9 @@ export default function ShareButton({ title }: { title: string }) {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(pageUrl());
-      flashCopyState('copied');
+      flashCopyState("copied");
     } catch {
-      flashCopyState('failed');
+      flashCopyState("failed");
     }
   };
 
@@ -81,18 +93,20 @@ export default function ShareButton({ title }: { title: string }) {
   };
 
   const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    );
     const current = items.indexOf(document.activeElement as HTMLElement);
-    if (event.key === 'Escape') {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
       buttonRef.current?.focus();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const step = event.key === "ArrowDown" ? 1 : -1;
       items[(current + step + items.length) % items.length]?.focus();
-    } else if (event.key === 'Tab') {
+    } else if (event.key === "Tab") {
       setOpen(false);
     }
   };
@@ -113,19 +127,45 @@ export default function ShareButton({ title }: { title: string }) {
       </button>
 
       {open && (
-        <div ref={menuRef} id={menuId} role="menu" aria-label="Share this product" className="pdp-share__menu" onKeyDown={handleMenuKeyDown}>
-          <button type="button" role="menuitem" className="pdp-share__item" onClick={copyLink}>
-            {copyState === 'copied' ? <CheckIcon /> : <LinkIcon />}
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label="Share this product"
+          className="pdp-share__menu"
+          onKeyDown={handleMenuKeyDown}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="pdp-share__item"
+            onClick={copyLink}
+          >
+            {copyState === "copied" ? <CheckIcon /> : <LinkIcon />}
             <span aria-live="polite">
-              {copyState === 'copied' ? 'Link copied' : copyState === 'failed' ? 'Could not copy — copy it from the address bar' : 'Copy link'}
+              {copyState === "copied"
+                ? "Link copied"
+                : copyState === "failed"
+                  ? "Could not copy — copy it from the address bar"
+                  : "Copy link"}
             </span>
           </button>
-          <a role="menuitem" className="pdp-share__item" href={emailHref()} onClick={() => setOpen(false)}>
+          <a
+            role="menuitem"
+            className="pdp-share__item"
+            href={emailHref()}
+            onClick={() => setOpen(false)}
+          >
             <MailIcon />
             <span>Email</span>
           </a>
           {canNativeShare && (
-            <button type="button" role="menuitem" className="pdp-share__item" onClick={nativeShare}>
+            <button
+              type="button"
+              role="menuitem"
+              className="pdp-share__item"
+              onClick={nativeShare}
+            >
               <ShareIcon />
               <span>More options…</span>
             </button>
@@ -139,13 +179,13 @@ export default function ShareButton({ title }: { title: string }) {
 const iconProps = {
   width: 18,
   height: 18,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
   strokeWidth: 1.75,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-  'aria-hidden': true,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
 };
 
 function ShareIcon() {
@@ -179,7 +219,7 @@ function MailIcon() {
 
 function CheckIcon() {
   return (
-    <svg {...iconProps} style={{ color: 'var(--color-success)' }}>
+    <svg {...iconProps} style={{ color: "var(--color-success)" }}>
       <path d="M5 12l5 5 9-10" />
     </svg>
   );

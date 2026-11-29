@@ -5,11 +5,11 @@
  * Provides coupon code validation against Marketing's /discounts/validate endpoint.
  */
 
-import { DiscountReasonCode } from '@/features/storefront/data/discounts';
-import { CheckoutCartItem } from '@/features/storefront/types/checkout';
+import { DiscountReasonCode } from "@/features/storefront/data/discounts";
+import { CheckoutCartItem } from "@/features/storefront/types/checkout";
 
 export const MARKETING_API_BASE =
-  process.env.MARKETING_API_URL || 'http://localhost:3000/api/v1/marketing';
+  process.env.MARKETING_API_URL || "http://localhost:3000/api/v1/marketing";
 
 export interface MarketingCartItemPayload {
   productId: string;
@@ -39,7 +39,7 @@ export interface MarketingValidateResult {
   discountTotal: number;
   currency: string;
   campaignId: string | null;
-  appliedBy?: 'code' | 'promotion' | null;
+  appliedBy?: "code" | "promotion" | null;
   promotionId?: string | null;
   promotion?: {
     promotionId: string;
@@ -54,7 +54,7 @@ export interface MarketingPromotion {
   promotionId: string;
   name: string;
   description: string;
-  type: 'percent' | 'fixed';
+  type: "percent" | "fixed";
   value: number;
   productIds: string[];
   categoryIds: string[];
@@ -85,14 +85,14 @@ export async function validateCouponWithMarketingApi(params: {
   customerId?: string | null;
   attributionToken?: string;
 }): Promise<MarketingValidateResult> {
-  const isBrowser = typeof window !== 'undefined';
+  const isBrowser = typeof window !== "undefined";
   const endpoint = isBrowser
-    ? '/api/v1/marketing/discounts/validate'
+    ? "/api/v1/marketing/discounts/validate"
     : `${MARKETING_API_BASE}/discounts/validate`;
 
   const payload: MarketingValidateRequest = {
     code: params.code.trim(),
-    currency: params.currency || 'EUR',
+    currency: params.currency || "EUR",
     items: params.items.map((item) => ({
       productId: item.productId,
       categoryId: item.categoryId,
@@ -111,23 +111,26 @@ export async function validateCouponWithMarketingApi(params: {
   }
 
   const response = await fetch(endpoint, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
+      "Content-Type": "application/json",
+      Accept: "application/json",
     },
     body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
-    const errorJson: MarketingValidateResponse = await response.json().catch(() => ({}));
-    const message = errorJson.error?.message || `Marketing API error (${response.status})`;
+    const errorJson: MarketingValidateResponse = await response
+      .json()
+      .catch(() => ({}));
+    const message =
+      errorJson.error?.message || `Marketing API error (${response.status})`;
     throw new Error(message);
   }
 
   const json: MarketingValidateResponse = await response.json();
   if (!json.data) {
-    throw new Error('Malformed response from Marketing API: missing data');
+    throw new Error("Malformed response from Marketing API: missing data");
   }
 
   return json.data;
@@ -149,11 +152,13 @@ export async function recordOrderPlacedEvent(params: {
   discountCode?: string | null;
   attributionToken?: string | null;
 }): Promise<void> {
-  const isBrowser = typeof window !== 'undefined';
-  const endpoint = isBrowser ? '/api/v1/marketing/events' : `${MARKETING_API_BASE}/events`;
+  const isBrowser = typeof window !== "undefined";
+  const endpoint = isBrowser
+    ? "/api/v1/marketing/events"
+    : `${MARKETING_API_BASE}/events`;
 
   const eventId =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `evt-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -184,7 +189,7 @@ export async function recordOrderPlacedEvent(params: {
       quantity: i.quantity,
     })),
     total: params.total,
-    currency: params.currency || 'EUR',
+    currency: params.currency || "EUR",
   };
 
   if (params.customerId) {
@@ -201,9 +206,9 @@ export async function recordOrderPlacedEvent(params: {
   }
 
   const eventPayload = {
-    specversion: '1.0',
-    type: 'order.placed',
-    source: '/storefront',
+    specversion: "1.0",
+    type: "order.placed",
+    source: "/storefront",
     id: eventId,
     time: new Date().toISOString(),
     data: orderPlacedData,
@@ -211,19 +216,24 @@ export async function recordOrderPlacedEvent(params: {
 
   try {
     const response = await fetch(endpoint, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: JSON.stringify(eventPayload),
     });
 
     if (!response.ok) {
-      console.warn(`[Marketing Integration] order.placed event returned HTTP ${response.status}`);
+      console.warn(
+        `[Marketing Integration] order.placed event returned HTTP ${response.status}`,
+      );
     }
   } catch (err) {
-    console.warn('[Marketing Integration] Could not emit order.placed event:', err);
+    console.warn(
+      "[Marketing Integration] Could not emit order.placed event:",
+      err,
+    );
   }
 }
 
@@ -233,18 +243,18 @@ export async function recordOrderPlacedEvent(params: {
  * Contract: contracts/marketing.yaml (MAR-21)
  */
 export async function fetchActivePromotions(): Promise<MarketingPromotion[]> {
-  const isBrowser = typeof window !== 'undefined';
+  const isBrowser = typeof window !== "undefined";
   const endpoint = isBrowser
-    ? '/api/v1/marketing/promotions/active'
+    ? "/api/v1/marketing/promotions/active"
     : `${MARKETING_API_BASE}/promotions/active`;
 
   try {
     const response = await fetch(endpoint, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        Accept: 'application/json',
+        Accept: "application/json",
       },
-      cache: 'no-store',
+      cache: "no-store",
     });
 
     if (!response.ok) {
@@ -254,7 +264,10 @@ export async function fetchActivePromotions(): Promise<MarketingPromotion[]> {
     const json = await response.json();
     return json.data || [];
   } catch (error) {
-    console.warn('[Marketing Integration] Could not fetch active promotions:', error);
+    console.warn(
+      "[Marketing Integration] Could not fetch active promotions:",
+      error,
+    );
     return [];
   }
 }

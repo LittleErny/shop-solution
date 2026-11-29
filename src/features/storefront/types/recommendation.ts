@@ -4,7 +4,7 @@
  * (GET /api/v1/recommendations/similar, 200 response `data.items[]`).
  */
 
-export type RecommendationAvailability = 'in_stock' | 'out_of_stock';
+export type RecommendationAvailability = "in_stock" | "out_of_stock";
 
 export interface RecommendationItem {
   offerId: string;
@@ -16,7 +16,7 @@ export interface RecommendationItem {
   imageUrls: string[];
   /** Price in euro cents, e.g. 2999 = €29.99 */
   priceMinor: number;
-  currency: 'EUR';
+  currency: "EUR";
   availability: RecommendationAvailability;
 }
 
@@ -27,6 +27,6 @@ export interface RecommendationItem {
  * - `error`: network failure, timeout, unexpected status or malformed body
  */
 export type SimilarProductsResult =
-  | { status: 'ok'; items: RecommendationItem[] }
-  | { status: 'not-found' }
-  | { status: 'error'; message: string };
+  | { status: "ok"; items: RecommendationItem[] }
+  | { status: "not-found" }
+  | { status: "error"; message: string };

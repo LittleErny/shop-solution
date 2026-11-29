@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ProductImageViewer — full-screen image viewer for the product page gallery.
@@ -23,8 +23,8 @@
  * Styles: .pdp-viewer* in globals.css.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
@@ -53,10 +53,19 @@ interface Gesture {
 const clampZoom = (s: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s));
 
 /** Keep one axis of the image inside the stage: centred if smaller, edge-to-edge if larger. */
-function clampAxis(position: number, scale: number, offset: number, size: number, viewport: number) {
+function clampAxis(
+  position: number,
+  scale: number,
+  offset: number,
+  size: number,
+  viewport: number,
+) {
   const scaled = size * scale;
   if (scaled <= viewport) return (viewport - scaled) / 2 - offset * scale;
-  return Math.min(-offset * scale, Math.max(viewport - (offset + size) * scale, position));
+  return Math.min(
+    -offset * scale,
+    Math.max(viewport - (offset + size) * scale, position),
+  );
 }
 
 export default function ProductImageViewer({
@@ -100,7 +109,8 @@ export default function ProductImageViewer({
   const fittedRect = () => {
     const { w, h } = stageSizeRef.current;
     const natural = naturalSizeRef.current;
-    if (!natural || !natural.w || !natural.h || !w || !h) return { ox: 0, oy: 0, iw: w, ih: h };
+    if (!natural || !natural.w || !natural.h || !w || !h)
+      return { ox: 0, oy: 0, iw: w, ih: h };
     const fit = Math.min(w / natural.w, h / natural.h);
     const iw = natural.w * fit;
     const ih = natural.h * fit;
@@ -121,7 +131,7 @@ export default function ProductImageViewer({
 
     const layer = layerRef.current;
     if (layer) {
-      layer.classList.toggle('is-animating', animate);
+      layer.classList.toggle("is-animating", animate);
       layer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
     }
 
@@ -149,7 +159,10 @@ export default function ProductImageViewer({
     const view = viewRef.current;
     const s = clampZoom(scale);
     const k = s / view.s;
-    applyView({ s, x: px - (px - view.x) * k, y: py - (py - view.y) * k }, animate);
+    applyView(
+      { s, x: px - (px - view.x) * k, y: py - (py - view.y) * k },
+      animate,
+    );
   };
 
   const zoomAtCentre = (scale: number, animate = true) => {
@@ -157,14 +170,18 @@ export default function ProductImageViewer({
     zoomAt(scale, w / 2, h / 2, animate);
   };
 
-  const resetView = (animate = true) => applyView({ s: MIN_ZOOM, x: 0, y: 0 }, animate);
+  const resetView = (animate = true) =>
+    applyView({ s: MIN_ZOOM, x: 0, y: 0 }, animate);
 
   /** Centre the stage on a point of the image given as fractions (0–1). */
   const centreOn = (fx: number, fy: number, animate = false) => {
     const { w, h } = stageSizeRef.current;
     const { ox, oy, iw, ih } = fittedRect();
     const { s } = viewRef.current;
-    applyView({ s, x: w / 2 - (ox + fx * iw) * s, y: h / 2 - (oy + fy * ih) * s }, animate);
+    applyView(
+      { s, x: w / 2 - (ox + fx * iw) * s, y: h / 2 - (oy + fy * ih) * s },
+      animate,
+    );
   };
 
   const stagePoint = (clientX: number, clientY: number) => {
@@ -179,7 +196,7 @@ export default function ProductImageViewer({
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
@@ -208,15 +225,16 @@ export default function ProductImageViewer({
     const handleWheel = (event: WheelEvent) => {
       event.preventDefault();
       let delta = event.deltaY;
-      if (event.deltaMode === 1) delta *= 16; // lines
+      if (event.deltaMode === 1)
+        delta *= 16; // lines
       else if (event.deltaMode === 2) delta *= stage.clientHeight; // pages
       // Trackpad pinch arrives as ctrl + wheel with small deltas
       const intensity = event.ctrlKey ? 0.01 : 0.0015;
       const { px, py } = stagePoint(event.clientX, event.clientY);
       zoomAt(viewRef.current.s * Math.exp(-delta * intensity), px, py);
     };
-    stage.addEventListener('wheel', handleWheel, { passive: false });
-    return () => stage.removeEventListener('wheel', handleWheel);
+    stage.addEventListener("wheel", handleWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", handleWheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers only use refs and setters
   }, []);
 
@@ -227,7 +245,9 @@ export default function ProductImageViewer({
     queueMicrotask(() => resetView(false));
     if (focusThumbRef.current) {
       focusThumbRef.current = false;
-      thumbListRef.current?.querySelectorAll('button')[index]?.focus({ preventScroll: true });
+      thumbListRef.current
+        ?.querySelectorAll("button")
+        [index]?.focus({ preventScroll: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resetView only uses refs and setters
   }, [index]);
@@ -243,7 +263,7 @@ export default function ProductImageViewer({
   // ── Pointer: drag to pan, pinch to zoom, tap to toggle, swipe to change image
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     const stage = stageRef.current!;
     stage.setPointerCapture(event.pointerId);
     const pointers = pointersRef.current;
@@ -251,7 +271,13 @@ export default function ProductImageViewer({
     const view = viewRef.current;
 
     if (pointers.size === 1) {
-      gestureRef.current = { startX: event.clientX, startY: event.clientY, viewX: view.x, viewY: view.y, moved: false };
+      gestureRef.current = {
+        startX: event.clientX,
+        startY: event.clientY,
+        viewX: view.x,
+        viewY: view.y,
+        moved: false,
+      };
     } else if (pointers.size === 2) {
       const [a, b] = Array.from(pointers.values());
       gestureRef.current = {
@@ -275,16 +301,26 @@ export default function ProductImageViewer({
     if (pointers.size >= 2 && gesture.pinchDistance && gesture.pinchScale) {
       const [a, b] = Array.from(pointers.values());
       const { px, py } = stagePoint((a.x + b.x) / 2, (a.y + b.y) / 2);
-      zoomAt(gesture.pinchScale * (Math.hypot(a.x - b.x, a.y - b.y) / gesture.pinchDistance), px, py);
+      zoomAt(
+        gesture.pinchScale *
+          (Math.hypot(a.x - b.x, a.y - b.y) / gesture.pinchDistance),
+        px,
+        py,
+      );
       return;
     }
 
     const dx = event.clientX - gesture.startX;
     const dy = event.clientY - gesture.startY;
-    if (!gesture.moved && Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD_PX) gesture.moved = true;
+    if (!gesture.moved && Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD_PX)
+      gesture.moved = true;
     if (gesture.moved && viewRef.current.s > MIN_ZOOM) {
       setDragging(true);
-      applyView({ s: viewRef.current.s, x: gesture.viewX + dx, y: gesture.viewY + dy });
+      applyView({
+        s: viewRef.current.s,
+        x: gesture.viewX + dx,
+        y: gesture.viewY + dy,
+      });
     }
   };
 
@@ -294,20 +330,27 @@ export default function ProductImageViewer({
     const gesture = gestureRef.current;
     if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
-    if (stage?.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    if (stage?.hasPointerCapture(event.pointerId))
+      stage.releasePointerCapture(event.pointerId);
 
     if (pointers.size === 1) {
       // Pinch ended with one finger still down: continue as a pan from here.
       const [rest] = Array.from(pointers.values());
       const view = viewRef.current;
-      gestureRef.current = { startX: rest.x, startY: rest.y, viewX: view.x, viewY: view.y, moved: true };
+      gestureRef.current = {
+        startX: rest.x,
+        startY: rest.y,
+        viewX: view.x,
+        viewY: view.y,
+        moved: true,
+      };
       return;
     }
     if (pointers.size > 0 || !gesture) return;
 
     gestureRef.current = null;
     setDragging(false);
-    if (event.type !== 'pointerup') return;
+    if (event.type !== "pointerup") return;
 
     const dx = event.clientX - gesture.startX;
     const dy = event.clientY - gesture.startY;
@@ -321,7 +364,12 @@ export default function ProductImageViewer({
       } else {
         resetView(true);
       }
-    } else if (atFit && hasMany && Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+    } else if (
+      atFit &&
+      hasMany &&
+      Math.abs(dx) > SWIPE_PX &&
+      Math.abs(dx) > Math.abs(dy)
+    ) {
       onIndexChange(index + (dx < 0 ? 1 : -1)); // swipe
     }
   };
@@ -330,8 +378,14 @@ export default function ProductImageViewer({
 
   const moveFromMinimap = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const fx = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    const fy = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+    const fx = Math.min(
+      1,
+      Math.max(0, (event.clientX - rect.left) / rect.width),
+    );
+    const fy = Math.min(
+      1,
+      Math.max(0, (event.clientY - rect.top) / rect.height),
+    );
     centreOn(fx, fy);
   };
 
@@ -355,25 +409,38 @@ export default function ProductImageViewer({
       event.preventDefault();
       const [dx, dy] = arrows[event.key];
       const view = viewRef.current;
-      applyView({ s: view.s, x: view.x + dx * KEY_PAN_PX, y: view.y + dy * KEY_PAN_PX }, true);
-    } else if (hasMany && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      applyView(
+        { s: view.s, x: view.x + dx * KEY_PAN_PX, y: view.y + dy * KEY_PAN_PX },
+        true,
+      );
+    } else if (
+      hasMany &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight")
+    ) {
       event.preventDefault();
-      focusThumbRef.current = thumbListRef.current?.contains(document.activeElement) ?? false;
-      onIndexChange(index + (event.key === 'ArrowLeft' ? -1 : 1));
-    } else if (event.key === '+' || event.key === '=') {
+      focusThumbRef.current =
+        thumbListRef.current?.contains(document.activeElement) ?? false;
+      onIndexChange(index + (event.key === "ArrowLeft" ? -1 : 1));
+    } else if (event.key === "+" || event.key === "=") {
       event.preventDefault();
       zoomAtCentre(viewRef.current.s * BUTTON_FACTOR);
-    } else if (event.key === '-') {
+    } else if (event.key === "-") {
       event.preventDefault();
       zoomAtCentre(viewRef.current.s / BUTTON_FACTOR);
-    } else if (event.key === '0') {
+    } else if (event.key === "0") {
       event.preventDefault();
       resetView(true);
     }
   };
 
   const percent = Math.round(zoom * 100);
-  const stageClass = ['pdp-viewer__stage', isZoomed && 'is-zoomed', dragging && 'is-dragging'].filter(Boolean).join(' ');
+  const stageClass = [
+    "pdp-viewer__stage",
+    isZoomed && "is-zoomed",
+    dragging && "is-dragging",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <dialog
@@ -387,7 +454,12 @@ export default function ProductImageViewer({
         <p aria-live="polite" className="text-sm font-medium">
           {hasMany ? `Image ${index + 1} of ${total}` : productName}
         </p>
-        <button type="button" className="pdp-viewer__btn" onClick={close} aria-label="Close image viewer">
+        <button
+          type="button"
+          className="pdp-viewer__btn"
+          onClick={close}
+          aria-label="Close image viewer"
+        >
           <span aria-hidden="true">✕</span>
         </button>
       </div>
@@ -405,19 +477,24 @@ export default function ProductImageViewer({
             <Image
               key={images[index]}
               src={images[index]}
-              alt={hasMany ? `${productName} — image ${index + 1} of ${total}` : productName}
+              alt={
+                hasMany
+                  ? `${productName} — image ${index + 1} of ${total}`
+                  : productName
+              }
               fill
               // Ask for a sharper file once zoomed in
-              sizes={zoom > 1.5 ? '300vw' : '100vw'}
+              sizes={zoom > 1.5 ? "300vw" : "100vw"}
               draggable={false}
               onLoad={handleImageLoad}
-              style={{ objectFit: 'contain' }}
+              style={{ objectFit: "contain" }}
             />
           </div>
         </div>
 
         <p key={index} className="pdp-viewer__hint" aria-hidden="true">
-          Scroll or pinch to zoom · drag to move · click to {isZoomed ? 'fit' : 'zoom in'}
+          Scroll or pinch to zoom · drag to move · click to{" "}
+          {isZoomed ? "fit" : "zoom in"}
         </p>
 
         {hasMany && (
@@ -425,7 +502,7 @@ export default function ProductImageViewer({
             <button
               type="button"
               className="gallery-arrow"
-              style={{ left: 'var(--space-4)' }}
+              style={{ left: "var(--space-4)" }}
               aria-label="Previous image"
               onClick={() => onIndexChange(index - 1)}
             >
@@ -434,7 +511,7 @@ export default function ProductImageViewer({
             <button
               type="button"
               className="gallery-arrow"
-              style={{ right: 'var(--space-4)' }}
+              style={{ right: "var(--space-4)" }}
               aria-label="Next image"
               onClick={() => onIndexChange(index + 1)}
             >
@@ -445,7 +522,9 @@ export default function ProductImageViewer({
 
         {/* Mini-map: shows (and moves) the visible part of the image while zoomed */}
         <div
-          className={isZoomed ? 'pdp-viewer__minimap is-visible' : 'pdp-viewer__minimap'}
+          className={
+            isZoomed ? "pdp-viewer__minimap is-visible" : "pdp-viewer__minimap"
+          }
           style={{ aspectRatio: String(imageAspect) }}
           aria-hidden="true"
           onPointerDown={(event) => {
@@ -453,11 +532,20 @@ export default function ProductImageViewer({
             event.currentTarget.setPointerCapture(event.pointerId);
             moveFromMinimap(event);
           }}
-          onPointerMove={(event) => minimapDragRef.current && moveFromMinimap(event)}
+          onPointerMove={(event) =>
+            minimapDragRef.current && moveFromMinimap(event)
+          }
           onPointerUp={() => (minimapDragRef.current = false)}
           onPointerCancel={() => (minimapDragRef.current = false)}
         >
-          <Image src={images[index]} alt="" fill sizes="160px" draggable={false} style={{ objectFit: 'cover' }} />
+          <Image
+            src={images[index]}
+            alt=""
+            fill
+            sizes="160px"
+            draggable={false}
+            style={{ objectFit: "cover" }}
+          />
           <span ref={minimapViewRef} className="pdp-viewer__minimap-view" />
         </div>
 
@@ -479,7 +567,9 @@ export default function ProductImageViewer({
             max={MAX_ZOOM * 100}
             step={10}
             value={percent}
-            onChange={(event) => zoomAtCentre(Number(event.target.value) / 100, false)}
+            onChange={(event) =>
+              zoomAtCentre(Number(event.target.value) / 100, false)
+            }
             aria-label="Zoom level"
             aria-valuetext={`${percent}%`}
           />
@@ -506,7 +596,11 @@ export default function ProductImageViewer({
       </div>
 
       {hasMany && (
-        <ul ref={thumbListRef} className="pdp-viewer__thumbs" aria-label="Product image thumbnails">
+        <ul
+          ref={thumbListRef}
+          className="pdp-viewer__thumbs"
+          aria-label="Product image thumbnails"
+        >
           {images.map((src, i) => (
             <li key={src}>
               <button
@@ -517,7 +611,13 @@ export default function ProductImageViewer({
                 tabIndex={i === index ? 0 : -1}
                 onClick={() => onIndexChange(i)}
               >
-                <Image src={src} alt="" fill sizes="64px" style={{ objectFit: 'cover' }} />
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes="64px"
+                  style={{ objectFit: "cover" }}
+                />
               </button>
             </li>
           ))}

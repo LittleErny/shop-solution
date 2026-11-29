@@ -41,7 +41,7 @@ export interface AccountingVatSummary {
   subtotal: number;
   vatRate: number;
   vatAmount: number;
-  currency: 'EUR';
+  currency: "EUR";
 }
 
 export function calculateAccountingVat(subtotal: number): AccountingVatSummary {
@@ -49,6 +49,6 @@ export function calculateAccountingVat(subtotal: number): AccountingVatSummary {
     subtotal,
     vatRate: VAT_RATE,
     vatAmount: includedVat(subtotal),
-    currency: 'EUR',
+    currency: "EUR",
   };
 }

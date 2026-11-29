@@ -12,11 +12,14 @@
  * Marketplace categories should provide their own IDs.
  */
 
-import { getProductsByCategory, productCategories } from '@/features/storefront/data/products';
-import { categoryUrl } from '@/features/storefront/utils/routes';
-import type { CategorySummary } from '@/features/storefront/types/category';
+import {
+  getProductsByCategory,
+  productCategories,
+} from "@/features/storefront/data/products";
+import { categoryUrl } from "@/features/storefront/utils/routes";
+import type { CategorySummary } from "@/features/storefront/types/category";
 
-const IMAGE_BASE = '/assets/images/products';
+const IMAGE_BASE = "/assets/images/products";
 
 /**
  * Development imagery per category: light studio shots from the local product
@@ -27,12 +30,17 @@ const IMAGE_BASE = '/assets/images/products';
 const CATEGORY_IMAGES: Record<string, string> = {
   Electronics: `${IMAGE_BASE}/instant-camera.jpg`,
   Fashion: `${IMAGE_BASE}/suede-shoes.jpg`,
-  'Home & Living': `${IMAGE_BASE}/succulent-pot.jpg`,
-  'Sports & Outdoor': `${IMAGE_BASE}/water-bottle.jpg`,
+  "Home & Living": `${IMAGE_BASE}/succulent-pot.jpg`,
+  "Sports & Outdoor": `${IMAGE_BASE}/water-bottle.jpg`,
 };
 
 /** Preferred display order; unknown categories follow alphabetically. */
-const DISPLAY_ORDER = ['Electronics', 'Fashion', 'Home & Living', 'Sports & Outdoor'];
+const DISPLAY_ORDER = [
+  "Electronics",
+  "Fashion",
+  "Home & Living",
+  "Sports & Outdoor",
+];
 
 function displayRank(name: string): number {
   const index = DISPLAY_ORDER.indexOf(name);
@@ -54,18 +62,22 @@ export function getCatalogueCategories(): CategorySummary[] {
 // ---------------------------------------------------------------------------
 // Preview scenarios (same `?simulate=` convention as src/lib/mock-api.ts)
 // ---------------------------------------------------------------------------
-export type CategoriesPreviewScenario = 'loading' | 'empty' | 'error';
+export type CategoriesPreviewScenario = "loading" | "empty" | "error";
 
 const SCENARIOS: Record<string, CategoriesPreviewScenario> = {
-  'categories-loading': 'loading',
-  'categories-empty': 'empty',
-  'categories-error': 'error',
+  "categories-loading": "loading",
+  "categories-empty": "empty",
+  "categories-error": "error",
 };
 
 /** Scenario requested with `?simulate=categories-…` in the current URL, or null. */
 export function categoriesPreviewScenario(): CategoriesPreviewScenario | null {
-  if (typeof window === 'undefined') return null;
-  return SCENARIOS[new URLSearchParams(window.location.search).get('simulate') ?? ''] ?? null;
+  if (typeof window === "undefined") return null;
+  return (
+    SCENARIOS[
+      new URLSearchParams(window.location.search).get("simulate") ?? ""
+    ] ?? null
+  );
 }
 
 /**
@@ -75,11 +87,12 @@ export function categoriesPreviewScenario(): CategoriesPreviewScenario | null {
  */
 export async function fetchSimulatedCategories(
   scenario: CategoriesPreviewScenario,
-  attempt: number
+  attempt: number,
 ): Promise<CategorySummary[]> {
-  if (scenario === 'loading') return new Promise<never>(() => {});
+  if (scenario === "loading") return new Promise<never>(() => {});
   await new Promise((resolve) => setTimeout(resolve, 600));
-  if (scenario === 'error' && attempt === 0) throw new Error('Categories unavailable');
-  if (scenario === 'empty') return [];
+  if (scenario === "error" && attempt === 0)
+    throw new Error("Categories unavailable");
+  if (scenario === "empty") return [];
   return getCatalogueCategories();
 }

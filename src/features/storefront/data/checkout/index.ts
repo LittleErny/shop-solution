@@ -1,1 +1,1 @@
-export * from './mockCheckoutData';
+export * from "./mockCheckoutData";

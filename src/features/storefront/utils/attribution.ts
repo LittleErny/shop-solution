@@ -13,8 +13,8 @@
  * 5. Transparent forwarding: Token is sent unchanged on discount validate calls and order.placed.
  */
 
-const STORAGE_KEY = 'storefront.attributionToken';
-export const COOKIE_NAME = 'mkt';
+const STORAGE_KEY = "storefront.attributionToken";
+export const COOKIE_NAME = "mkt";
 export const ATTRIBUTION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 export const ATTRIBUTION_TTL_SECONDS = 7 * 24 * 60 * 60; // 604,800 seconds
 
@@ -31,7 +31,7 @@ export function saveAttributionToken(rawToken: string): void {
   const token = rawToken.trim();
   if (!token) return;
 
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
   try {
     const record: AttributionRecord = {
       token,
@@ -51,13 +51,17 @@ export function saveAttributionToken(rawToken: string): void {
  * Automatically purges the record and cookie if expired (> 7 days).
  */
 export function getAttributionToken(): string | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const record: AttributionRecord = JSON.parse(raw);
-      if (!record || typeof record.token !== 'string' || typeof record.createdAt !== 'number') {
+      if (
+        !record ||
+        typeof record.token !== "string" ||
+        typeof record.createdAt !== "number"
+      ) {
         clearAttributionToken();
         return null;
       }
@@ -73,7 +77,9 @@ export function getAttributionToken(): string | null {
     }
 
     // Fallback: check cookie if localStorage was cleared
-    const cookieMatch = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`));
+    const cookieMatch = document.cookie.match(
+      new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`),
+    );
     if (cookieMatch && cookieMatch[1]) {
       const decoded = decodeURIComponent(cookieMatch[1]);
       return decoded || null;
@@ -90,7 +96,7 @@ export function getAttributionToken(): string | null {
  * Called immediately after order.placed has been dispatched.
  */
 export function clearAttributionToken(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
     document.cookie = `${COOKIE_NAME}=; max-age=0; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;

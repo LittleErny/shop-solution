@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * AttributionTracker
@@ -6,15 +6,15 @@
  * and stores them with a 7-day expiration time per contracts/marketing-order-events.schema.json.
  */
 
-import { Suspense, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { saveAttributionToken } from '@/features/storefront/utils/attribution';
+import { Suspense, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { saveAttributionToken } from "@/features/storefront/utils/attribution";
 
 function AttributionTrackerInner() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const mkt = searchParams.get('mkt') || searchParams.get('attributionToken');
+    const mkt = searchParams.get("mkt") || searchParams.get("attributionToken");
     if (mkt) {
       saveAttributionToken(mkt);
     }

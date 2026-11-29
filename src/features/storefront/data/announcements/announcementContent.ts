@@ -3,8 +3,12 @@
  * provide theirs (see src/services/announcements.ts).
  */
 
-import { ROUTES } from '@/features/storefront/utils/routes';
-import type { AnnouncementLink, AnnouncementPromo, ShippingNotice } from '@/features/storefront/types/announcement';
+import { ROUTES } from "@/features/storefront/utils/routes";
+import type {
+  AnnouncementLink,
+  AnnouncementPromo,
+  ShippingNotice,
+} from "@/features/storefront/types/announcement";
 
 /**
  * Storefront-owned information links. Only existing routes are linked; there
@@ -12,9 +16,9 @@ import type { AnnouncementLink, AnnouncementPromo, ShippingNotice } from '@/feat
  * until one exists.
  */
 export const infoLinks: AnnouncementLink[] = [
-  { label: 'About', href: '#' },
-  { label: 'Help & Support', href: null },
-  { label: 'Contact Us', href: '#' },
+  { label: "About", href: "#" },
+  { label: "Help & Support", href: null },
+  { label: "Contact Us", href: "#" },
 ];
 
 /**
@@ -23,7 +27,7 @@ export const infoLinks: AnnouncementLink[] = [
  * is informational (href: null) rather than a link.
  */
 export const defaultShippingNotice: ShippingNotice = {
-  label: 'Shipping Information',
+  label: "Shipping Information",
   href: null,
 };
 
@@ -32,7 +36,7 @@ export const defaultShippingNotice: ShippingNotice = {
  * provides a confirmed campaign.
  */
 export const defaultPromo: AnnouncementPromo = {
-  message: 'Discover our latest arrivals',
-  ctaLabel: 'Shop now',
+  message: "Discover our latest arrivals",
+  ctaLabel: "Shop now",
   href: ROUTES.catalogue,
 };

@@ -8,5 +8,5 @@ export interface MainNavItem {
   /** Destination; null = not available yet (shown as a non-interactive placeholder) */
   href: string | null;
   /** Visual emphasis: 'sale' renders orange-red */
-  tone?: 'sale';
+  tone?: "sale";
 }

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Related Products — product detail page, below the product details.
@@ -13,11 +13,16 @@
  * related-error (see src/data/README.md).
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import ProductCard, { type ProductCardData } from '@/features/storefront/components/ProductCard';
-import { minorToMajor } from '@/features/storefront/utils/pricing';
-import { loadRelatedProducts, type RelatedProductsResult } from '@/features/storefront/server/services/related-products';
-import type { RecommendationItem } from '@/features/storefront/types/recommendation';
+import { useCallback, useEffect, useState } from "react";
+import ProductCard, {
+  type ProductCardData,
+} from "@/features/storefront/components/ProductCard";
+import { minorToMajor } from "@/features/storefront/utils/pricing";
+import {
+  loadRelatedProducts,
+  type RelatedProductsResult,
+} from "@/features/storefront/server/services/related-products";
+import type { RecommendationItem } from "@/features/storefront/types/recommendation";
 
 export const RELATED_PRODUCTS_LIMIT = 4;
 
@@ -32,15 +37,25 @@ function toCardData(item: RecommendationItem): ProductCardData {
     category: item.category,
     price: minorToMajor(item.priceMinor),
     images: item.imageUrls,
-    inStock: item.availability === 'in_stock',
+    inStock: item.availability === "in_stock",
   };
 }
 
-function SectionShell({ preview = false, children }: { preview?: boolean; children: React.ReactNode }) {
+function SectionShell({
+  preview = false,
+  children,
+}: {
+  preview?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <section aria-labelledby="related-products-heading" className="mt-12">
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h2 id="related-products-heading" className="text-xl font-semibold" style={{ color: 'var(--color-text-main)' }}>
+        <h2
+          id="related-products-heading"
+          className="text-xl font-semibold"
+          style={{ color: "var(--color-text-main)" }}
+        >
           Related Products
         </h2>
         {preview && (
@@ -48,10 +63,10 @@ function SectionShell({ preview = false, children }: { preview?: boolean; childr
             className="text-xs font-semibold px-2.5 py-0.5"
             title="Development preview: fixed sample products, not real recommendations"
             style={{
-              background: 'var(--color-neutral-100)',
-              border: '1px dashed var(--color-frame)',
-              borderRadius: 'var(--radius)',
-              color: 'var(--color-text-muted)',
+              background: "var(--color-neutral-100)",
+              border: "1px dashed var(--color-frame)",
+              borderRadius: "var(--radius)",
+              color: "var(--color-text-muted)",
             }}
           >
             Preview data
@@ -66,16 +81,33 @@ function SectionShell({ preview = false, children }: { preview?: boolean; childr
 function RelatedProductsSkeleton() {
   return (
     <>
-      <p role="status" className="sr-only">Loading related products…</p>
+      <p role="status" className="sr-only">
+        Loading related products…
+      </p>
       <ul className="product-grid" aria-hidden="true">
         {Array.from({ length: RELATED_PRODUCTS_LIMIT }, (_, i) => (
           <li key={i} className="card flex flex-col overflow-hidden">
-            <div className="skeleton w-full" style={{ aspectRatio: '1 / 1', borderRadius: 0 }} />
+            <div
+              className="skeleton w-full"
+              style={{ aspectRatio: "1 / 1", borderRadius: 0 }}
+            />
             <div className="flex flex-col gap-2 p-4">
-              <div className="skeleton" style={{ width: '40%', height: 'var(--font-size-xs)' }} />
-              <div className="skeleton" style={{ width: '80%', height: 'var(--font-size-base)' }} />
-              <div className="skeleton" style={{ width: '30%', height: 'var(--font-size-lg)' }} />
-              <div className="skeleton mt-2" style={{ width: '100%', height: '40px' }} />
+              <div
+                className="skeleton"
+                style={{ width: "40%", height: "var(--font-size-xs)" }}
+              />
+              <div
+                className="skeleton"
+                style={{ width: "80%", height: "var(--font-size-base)" }}
+              />
+              <div
+                className="skeleton"
+                style={{ width: "30%", height: "var(--font-size-lg)" }}
+              />
+              <div
+                className="skeleton mt-2"
+                style={{ width: "100%", height: "40px" }}
+              />
             </div>
           </li>
         ))}
@@ -116,13 +148,13 @@ export default function RelatedProducts({ productId }: { productId: string }) {
     );
   }
 
-  const preview = result.source === 'mock';
+  const preview = result.source === "mock";
 
-  if (result.status === 'error') {
+  if (result.status === "error") {
     return (
       <SectionShell preview={preview}>
         <div className="card flex flex-col items-start gap-3 p-6" role="alert">
-          <p className="text-sm" style={{ color: 'var(--color-text-main)' }}>
+          <p className="text-sm" style={{ color: "var(--color-text-main)" }}>
             Related products could not be loaded right now.
           </p>
           <button type="button" className="btn btn-secondary" onClick={retry}>
@@ -134,10 +166,14 @@ export default function RelatedProducts({ productId }: { productId: string }) {
   }
 
   // 404 = product unknown to Search & Recommendations; customers see it as "nothing related"
-  if (result.status === 'not-found' || result.items.length === 0) {
+  if (result.status === "not-found" || result.items.length === 0) {
     return (
       <SectionShell preview={preview}>
-        <p className="card p-6 text-sm" role="status" style={{ color: 'var(--color-text-muted)' }}>
+        <p
+          className="card p-6 text-sm"
+          role="status"
+          style={{ color: "var(--color-text-muted)" }}
+        >
           No related products are available for this item yet.
         </p>
       </SectionShell>

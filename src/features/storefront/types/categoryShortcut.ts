@@ -5,17 +5,17 @@
  */
 
 export type CategoryIconId =
-  | 'shirt'
-  | 'headphones'
-  | 'lamp'
-  | 'sparkles'
-  | 'dumbbell'
-  | 'watch'
-  | 'shoe'
-  | 'book'
-  | 'gamepad'
-  | 'car'
-  | 'grid';
+  | "shirt"
+  | "headphones"
+  | "lamp"
+  | "sparkles"
+  | "dumbbell"
+  | "watch"
+  | "shoe"
+  | "book"
+  | "gamepad"
+  | "car"
+  | "grid";
 
 export interface CategoryShortcut {
   key: string;

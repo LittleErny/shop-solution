@@ -8,4 +8,11 @@
  * Delete this file when Marketplace categories are connected.
  */
 
-export const shortcutPreviewNames = ['Beauty', 'Accessories', 'Footwear', 'Books', 'Toys & Games', 'Automotive'];
+export const shortcutPreviewNames = [
+  "Beauty",
+  "Accessories",
+  "Footwear",
+  "Books",
+  "Toys & Games",
+  "Automotive",
+];

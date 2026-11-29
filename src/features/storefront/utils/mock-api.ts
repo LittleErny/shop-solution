@@ -8,8 +8,11 @@
  * /checkout?simulate=order-error (see src/data/README.md).
  */
 
-import { mockDiscountCodes, DiscountReasonCode } from '@/features/storefront/data/discounts';
-import { mockShippingMethods } from '@/features/storefront/data/checkout';
+import {
+  mockDiscountCodes,
+  DiscountReasonCode,
+} from "@/features/storefront/data/discounts";
+import { mockShippingMethods } from "@/features/storefront/data/checkout";
 import {
   Address,
   CheckoutCartItem,
@@ -17,10 +20,10 @@ import {
   ConfirmedOrder,
   NormalizedLogisticsAddress,
   ShippingMethod,
-} from '@/features/storefront/types/checkout';
-import { roundMoney } from '@/features/storefront/utils/pricing';
-import { validateCouponWithMarketingApi } from '@/features/storefront/utils/marketing-api';
-import { getCountryIsoCode } from '@/features/storefront/utils/countries';
+} from "@/features/storefront/types/checkout";
+import { roundMoney } from "@/features/storefront/utils/pricing";
+import { validateCouponWithMarketingApi } from "@/features/storefront/utils/marketing-api";
+import { getCountryIsoCode } from "@/features/storefront/utils/countries";
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,8 +31,8 @@ function delay(ms: number): Promise<void> {
 
 /** Value of `?simulate=` in the current URL, or null. */
 function simulatedScenario(): string | null {
-  if (typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get('simulate');
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("simulate");
 }
 
 // ---------------------------------------------------------------------------
@@ -42,7 +45,7 @@ export interface DiscountResult {
   discountTotal: number;
   currency?: string;
   campaignId?: string | null;
-  appliedBy?: 'code' | 'promotion' | null;
+  appliedBy?: "code" | "promotion" | null;
   promotionId?: string | null;
   promotion?: {
     promotionId: string;
@@ -54,25 +57,43 @@ export interface DiscountResult {
 }
 
 /** Applies the mock Marketing rules to a code. Pure, so totals can be re-derived when the cart changes. */
-export function evaluateDiscountCode(rawCode: string, subtotal: number, shippingCost = 0): DiscountResult {
-  const sanitized = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
+export function evaluateDiscountCode(
+  rawCode: string,
+  subtotal: number,
+  shippingCost = 0,
+): DiscountResult {
+  const sanitized = rawCode
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]/g, "");
   const rule = mockDiscountCodes[sanitized];
 
-  if (!rule) return { valid: false, reasonCode: 'code_not_found', discountTotal: 0 };
-  if (rule.status === 'inactive') return { valid: false, reasonCode: 'code_inactive', discountTotal: 0 };
-  if (rule.status === 'not_started') return { valid: false, reasonCode: 'code_not_started', discountTotal: 0 };
-  if (rule.status === 'expired') return { valid: false, reasonCode: 'code_expired', discountTotal: 0 };
+  if (!rule)
+    return { valid: false, reasonCode: "code_not_found", discountTotal: 0 };
+  if (rule.status === "inactive")
+    return { valid: false, reasonCode: "code_inactive", discountTotal: 0 };
+  if (rule.status === "not_started")
+    return { valid: false, reasonCode: "code_not_started", discountTotal: 0 };
+  if (rule.status === "expired")
+    return { valid: false, reasonCode: "code_expired", discountTotal: 0 };
   if (rule.minOrder !== undefined && subtotal < rule.minOrder) {
-    return { valid: false, reasonCode: 'min_order_not_reached', discountTotal: 0 };
+    return {
+      valid: false,
+      reasonCode: "min_order_not_reached",
+      discountTotal: 0,
+    };
   }
 
   let amount: number;
-  if (rule.kind === 'percent') amount = subtotal * (rule.value / 100);
-  else if (rule.kind === 'shipping') amount = shippingCost;
+  if (rule.kind === "percent") amount = subtotal * (rule.value / 100);
+  else if (rule.kind === "shipping") amount = shippingCost;
   else amount = rule.value;
 
   // A discount never exceeds what it is deducted from
-  return { valid: true, discountTotal: roundMoney(Math.min(amount, subtotal + shippingCost)) };
+  return {
+    valid: true,
+    discountTotal: roundMoney(Math.min(amount, subtotal + shippingCost)),
+  };
 }
 
 /**
@@ -87,9 +108,10 @@ export async function validateDiscountCode(
   shippingCost = 0,
   items: CheckoutCartItem[] = [],
   customerId?: string | null,
-  attributionToken?: string | null
+  attributionToken?: string | null,
 ): Promise<DiscountResult> {
-  if (simulatedScenario() === 'discount-error') throw new Error('Discount validation unavailable');
+  if (simulatedScenario() === "discount-error")
+    throw new Error("Discount validation unavailable");
 
   // If cart items are available, attempt validation against live Marketing API
   if (items.length > 0) {
@@ -99,7 +121,7 @@ export async function validateDiscountCode(
         items,
         customerId,
         attributionToken: attributionToken || undefined,
-        currency: 'EUR',
+        currency: "EUR",
       });
       return {
         valid: marketingResult.valid,
@@ -113,7 +135,10 @@ export async function validateDiscountCode(
         items: marketingResult.items,
       };
     } catch (error) {
-      console.warn('[Marketing Integration] Live API validation failed, falling back to mock rules:', error);
+      console.warn(
+        "[Marketing Integration] Live API validation failed, falling back to mock rules:",
+        error,
+      );
     }
   }
 
@@ -133,16 +158,18 @@ export interface ShippingDestination {
  * Normalizes an internal Storefront Address into the standardized contract structure
  * required by Logistics (`contracts/logistics.yaml` -> ShippingAddress) and Accounting.
  */
-export function normalizeAddressForLogistics(address: Address): NormalizedLogisticsAddress {
-  const streetPart = address.street ? address.street.trim() : '';
-  const housePart = address.houseNumber ? address.houseNumber.trim() : '';
-  const combinedStreet = [streetPart, housePart].filter(Boolean).join(' ');
+export function normalizeAddressForLogistics(
+  address: Address,
+): NormalizedLogisticsAddress {
+  const streetPart = address.street ? address.street.trim() : "";
+  const housePart = address.houseNumber ? address.houseNumber.trim() : "";
+  const combinedStreet = [streetPart, housePart].filter(Boolean).join(" ");
 
   return {
-    recipientName: address.fullName ? address.fullName.trim() : '',
+    recipientName: address.fullName ? address.fullName.trim() : "",
     street: combinedStreet || streetPart,
-    postalCode: address.postcode ? address.postcode.trim() : '',
-    city: address.city ? address.city.trim() : '',
+    postalCode: address.postcode ? address.postcode.trim() : "",
+    city: address.city ? address.city.trim() : "",
     country: getCountryIsoCode(address.country),
   };
 }
@@ -152,19 +179,23 @@ export function normalizeAddressForLogistics(address: Address): NormalizedLogist
  * Rejects with `?simulate=shipping-error`; resolves to an empty list with `?simulate=shipping-empty`.
  */
 export async function fetchShippingMethods(
-  destination?: ShippingDestination
+  destination?: ShippingDestination,
 ): Promise<ShippingMethod[]> {
   await delay(500);
   const scenario = simulatedScenario();
-  if (scenario === 'shipping-error') throw new Error('Shipping options unavailable from Logistics service');
-  if (scenario === 'shipping-empty') return [];
+  if (scenario === "shipping-error")
+    throw new Error("Shipping options unavailable from Logistics service");
+  if (scenario === "shipping-empty") return [];
 
   // In production, destination (country, postcode) is passed as query parameters to GET /shipping/methods
-  if (destination && process.env.NODE_ENV !== 'production') {
-    console.log('[Logistics API] Dynamic delivery options query (GET /shipping/methods):', {
-      country: getCountryIsoCode(destination.country),
-      postcode: destination.postcode,
-    });
+  if (destination && process.env.NODE_ENV !== "production") {
+    console.log(
+      "[Logistics API] Dynamic delivery options query (GET /shipping/methods):",
+      {
+        country: getCountryIsoCode(destination.country),
+        postcode: destination.postcode,
+      },
+    );
   }
 
   return mockShippingMethods;
@@ -177,7 +208,7 @@ export interface AccountingVatResult {
   subtotal: number;
   vatRate: number;
   vatAmount: number;
-  currency: 'EUR';
+  currency: "EUR";
 }
 
 /**
@@ -185,7 +216,9 @@ export interface AccountingVatResult {
  * Accounting calculates the VAT based on the order subtotal and returns the VAT amount
  * to Storefront to be included in the total.
  */
-export async function calculateAccountingVat(subtotal: number): Promise<AccountingVatResult> {
+export async function calculateAccountingVat(
+  subtotal: number,
+): Promise<AccountingVatResult> {
   await delay(150);
   const vatRate = 0.19; // 19% standard VAT rate (contracts/accounting.yaml)
   const vatAmount = roundMoney(subtotal * (vatRate / (1 + vatRate)));
@@ -193,17 +226,21 @@ export async function calculateAccountingVat(subtotal: number): Promise<Accounti
     subtotal,
     vatRate,
     vatAmount,
-    currency: 'EUR',
+    currency: "EUR",
   };
 }
 
 export class OrderError extends Error {
-  constructor(public readonly kind: 'failed' | 'unavailable') {
-    super(kind === 'unavailable' ? 'Order service unavailable' : 'Order could not be placed');
+  constructor(public readonly kind: "failed" | "unavailable") {
+    super(
+      kind === "unavailable"
+        ? "Order service unavailable"
+        : "Order could not be placed",
+    );
   }
 }
 
-const STORAGE_KEY_USED_ORDERS = 'storefront.usedOrderNumbers';
+const STORAGE_KEY_USED_ORDERS = "storefront.usedOrderNumbers";
 
 /**
  * Generates a random 6-digit order number (100000 - 999999).
@@ -211,7 +248,7 @@ const STORAGE_KEY_USED_ORDERS = 'storefront.usedOrderNumbers';
  */
 function generateRandomOrderNumber(): number {
   let usedNumbers = new Set<number>();
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY_USED_ORDERS);
       if (stored) {
@@ -239,10 +276,13 @@ function generateRandomOrderNumber(): number {
     }
   }
 
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     try {
       usedNumbers.add(orderNum);
-      window.localStorage.setItem(STORAGE_KEY_USED_ORDERS, JSON.stringify(Array.from(usedNumbers)));
+      window.localStorage.setItem(
+        STORAGE_KEY_USED_ORDERS,
+        JSON.stringify(Array.from(usedNumbers)),
+      );
     } catch {
       // Storage unavailable
     }
@@ -259,11 +299,13 @@ function generateRandomOrderNumber(): number {
  * - All cart line items (product IDs, variations, quantities, unit prices, line totals)
  * - Generated order number (ORD-xxxx) matching the created invoice number (INV-xxxx)
  */
-export async function placeOrder(checkoutData: CheckoutData): Promise<ConfirmedOrder> {
+export async function placeOrder(
+  checkoutData: CheckoutData,
+): Promise<ConfirmedOrder> {
   await delay(900);
   const scenario = simulatedScenario();
-  if (scenario === 'order-error') throw new OrderError('failed');
-  if (scenario === 'order-unavailable') throw new OrderError('unavailable');
+  if (scenario === "order-error") throw new OrderError("failed");
+  if (scenario === "order-unavailable") throw new OrderError("unavailable");
 
   // Random 6-digit strictly numeric order number conforming to ^O-[0-9]{6}$
   const orderNum = generateRandomOrderNumber();
@@ -273,7 +315,9 @@ export async function placeOrder(checkoutData: CheckoutData): Promise<ConfirmedO
   const paymentReference = checkoutData.paymentReference || `PAY-${orderNum}`;
   const shippingMethodCode =
     checkoutData.shippingMethodCode ||
-    (checkoutData.shippingMethod.toUpperCase().includes('EXPRESS') ? 'EXPRESS' : 'STANDARD');
+    (checkoutData.shippingMethod.toUpperCase().includes("EXPRESS")
+      ? "EXPRESS"
+      : "STANDARD");
 
   // Formatted payload matching Accounting's POST /invoices schema (contracts/accounting.yaml)
   // Storefront submits order with payment_status: 'open' (pending) — Accounting must verify payment before settling
@@ -281,15 +325,23 @@ export async function placeOrder(checkoutData: CheckoutData): Promise<ConfirmedO
     order_id: accountingOrderId,
     order_ref: orderId,
     invoice_id: invoiceId,
-    customer_id: checkoutData.customerId || (checkoutData.guestEmail ? `GUEST-${checkoutData.guestEmail}` : 'CUS-GUEST'),
+    customer_id:
+      checkoutData.customerId ||
+      (checkoutData.guestEmail
+        ? `GUEST-${checkoutData.guestEmail}`
+        : "CUS-GUEST"),
     currency: checkoutData.currency,
-    payment_status: 'open', // Pending confirmation by Accounting
+    payment_status: "open", // Pending confirmation by Accounting
     payment_reference: paymentReference,
     shipping_method: shippingMethodCode,
     customer: {
       email: checkoutData.guestEmail,
-      shipping_address: normalizeAddressForLogistics(checkoutData.shippingAddress),
-      billing_address: normalizeAddressForLogistics(checkoutData.billingAddress),
+      shipping_address: normalizeAddressForLogistics(
+        checkoutData.shippingAddress,
+      ),
+      billing_address: normalizeAddressForLogistics(
+        checkoutData.billingAddress,
+      ),
     },
     totals: {
       subtotal_minor: Math.round(checkoutData.subtotal * 100),
@@ -298,16 +350,19 @@ export async function placeOrder(checkoutData: CheckoutData): Promise<ConfirmedO
     },
     items: checkoutData.cartItems.map((item) => ({
       product_id: item.productId,
-      seller_id: item.sellerName || 'SEL-DEFAULT',
+      seller_id: item.sellerName || "SEL-DEFAULT",
       quantity: item.quantity,
       unit_price_net_minor: Math.round((item.unitPrice / 1.19) * 100),
       discount_net_minor: 0,
-      vat_category: 'standard' as const,
+      vat_category: "standard" as const,
     })),
   };
 
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('[Accounting Integration] Invoice payload created for Accounting module (payment pending verification):', accountingInvoicePayload);
+  if (process.env.NODE_ENV !== "production") {
+    console.log(
+      "[Accounting Integration] Invoice payload created for Accounting module (payment pending verification):",
+      accountingInvoicePayload,
+    );
   }
 
   return {
@@ -315,7 +370,7 @@ export async function placeOrder(checkoutData: CheckoutData): Promise<ConfirmedO
     orderId,
     paymentReference,
     shippingMethodCode,
-    status: 'confirmed',
+    status: "confirmed",
     createdAt: new Date().toISOString(),
   };
 }

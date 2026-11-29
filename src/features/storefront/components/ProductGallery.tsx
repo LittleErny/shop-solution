@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ProductGallery — ui-spec §3.3 "Image slideshow"
@@ -20,12 +20,18 @@
  * Styles: .pdp-gallery* / .gallery-arrow / .gallery-thumb in globals.css.
  */
 
-import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import ProductImageViewer from '@/features/storefront/components/ProductImageViewer';
-import { useProductSelection } from '@/features/storefront/components/ProductSelectionContext';
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import ProductImageViewer from "@/features/storefront/components/ProductImageViewer";
+import { useProductSelection } from "@/features/storefront/components/ProductSelectionContext";
 
-export default function ProductGallery({ images, productName }: { images: string[]; productName: string }) {
+export default function ProductGallery({
+  images,
+  productName,
+}: {
+  images: string[];
+  productName: string;
+}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
   const thumbListRef = useRef<HTMLUListElement>(null);
@@ -57,7 +63,7 @@ export default function ProductGallery({ images, productName }: { images: string
     // the previously selected thumbnail.
     if (focusThumbRef.current) {
       focusThumbRef.current = false;
-      thumb.querySelector('button')?.focus({ preventScroll: true });
+      thumb.querySelector("button")?.focus({ preventScroll: true });
     }
     const vertical = list.scrollHeight > list.clientHeight;
     if (vertical) {
@@ -78,27 +84,41 @@ export default function ProductGallery({ images, productName }: { images: string
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!hasMany || viewerOpen) return;
     const step =
-      event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 :
-      event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0;
+      event.key === "ArrowLeft" || event.key === "ArrowUp"
+        ? -1
+        : event.key === "ArrowRight" || event.key === "ArrowDown"
+          ? 1
+          : 0;
     if (step === 0) return;
     event.preventDefault();
-    focusThumbRef.current = thumbListRef.current?.contains(document.activeElement) ?? false;
+    focusThumbRef.current =
+      thumbListRef.current?.contains(document.activeElement) ?? false;
     show(activeIndex + step);
   };
 
   if (total === 0) {
     return (
-      <div className="pdp-gallery__frame flex items-center justify-center text-sm" style={{ color: 'var(--color-text-muted)' }}>
+      <div
+        className="pdp-gallery__frame flex items-center justify-center text-sm"
+        style={{ color: "var(--color-text-muted)" }}
+      >
         No image available
       </div>
     );
   }
 
   return (
-    <div className={hasMany ? 'pdp-gallery' : 'pdp-gallery pdp-gallery--single'} onKeyDown={handleKeyDown}>
+    <div
+      className={hasMany ? "pdp-gallery" : "pdp-gallery pdp-gallery--single"}
+      onKeyDown={handleKeyDown}
+    >
       {hasMany && (
         <div className="pdp-gallery__thumbs">
-          <ul ref={thumbListRef} className="pdp-gallery__thumb-list" aria-label="Product image thumbnails">
+          <ul
+            ref={thumbListRef}
+            className="pdp-gallery__thumb-list"
+            aria-label="Product image thumbnails"
+          >
             {images.map((src, index) => (
               <li key={src}>
                 <button
@@ -110,7 +130,13 @@ export default function ProductGallery({ images, productName }: { images: string
                   tabIndex={index === activeIndex ? 0 : -1}
                   onClick={() => show(index)}
                 >
-                  <Image src={src} alt="" fill sizes="80px" style={{ objectFit: 'cover' }} />
+                  <Image
+                    src={src}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    style={{ objectFit: "cover" }}
+                  />
                 </button>
               </li>
             ))}
@@ -128,11 +154,15 @@ export default function ProductGallery({ images, productName }: { images: string
         >
           <Image
             src={images[activeIndex]}
-            alt={hasMany ? `${productName} — image ${activeIndex + 1} of ${total}` : productName}
+            alt={
+              hasMany
+                ? `${productName} — image ${activeIndex + 1} of ${total}`
+                : productName
+            }
             fill
             priority
             sizes="(min-width: 1280px) 620px, (min-width: 768px) 50vw, 100vw"
-            style={{ objectFit: 'contain' }}
+            style={{ objectFit: "contain" }}
           />
           <span className="pdp-gallery__zoom-hint" aria-hidden="true">
             <ZoomIcon /> Click to enlarge
@@ -144,7 +174,7 @@ export default function ProductGallery({ images, productName }: { images: string
             <button
               type="button"
               className="gallery-arrow"
-              style={{ left: 'var(--space-3)' }}
+              style={{ left: "var(--space-3)" }}
               aria-label="Previous image"
               onClick={() => show(activeIndex - 1)}
             >
@@ -153,7 +183,7 @@ export default function ProductGallery({ images, productName }: { images: string
             <button
               type="button"
               className="gallery-arrow"
-              style={{ right: 'var(--space-3)' }}
+              style={{ right: "var(--space-3)" }}
               aria-label="Next image"
               onClick={() => show(activeIndex + 1)}
             >
@@ -182,7 +212,15 @@ export default function ProductGallery({ images, productName }: { images: string
 
 export function ZoomIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      aria-hidden="true"
+    >
       <circle cx="11" cy="11" r="7" />
       <path d="M21 21l-4.35-4.35M11 8v6M8 11h6" strokeLinecap="round" />
     </svg>

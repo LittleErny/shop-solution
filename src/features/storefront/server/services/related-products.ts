@@ -15,32 +15,44 @@
  * No ID mapping is done here or anywhere else.
  */
 
-import { getSimilarProducts } from '@/features/storefront/server/services/search-recommendations-api';
-import type { SimilarProductsResult } from '@/features/storefront/types/recommendation';
+import { getSimilarProducts } from "@/features/storefront/server/services/search-recommendations-api";
+import type { SimilarProductsResult } from "@/features/storefront/types/recommendation";
 
-export type RelatedProductsSource = 'api' | 'mock';
+export type RelatedProductsSource = "api" | "mock";
 
-export type RelatedProductsResult = SimilarProductsResult & { source: RelatedProductsSource };
+export type RelatedProductsResult = SimilarProductsResult & {
+  source: RelatedProductsSource;
+};
 
 export function relatedProductsSource(): RelatedProductsSource {
-  if (process.env.NODE_ENV === 'production') return 'api';
-  return process.env.NEXT_PUBLIC_RELATED_PRODUCTS_SOURCE === 'api' ? 'api' : 'mock';
+  if (process.env.NODE_ENV === "production") return "api";
+  return process.env.NEXT_PUBLIC_RELATED_PRODUCTS_SOURCE === "api"
+    ? "api"
+    : "mock";
 }
 
 /** Never throws; failures come back as `status: 'error'`. */
-export async function loadRelatedProducts(productId: string, limit: number): Promise<RelatedProductsResult> {
+export async function loadRelatedProducts(
+  productId: string,
+  limit: number,
+): Promise<RelatedProductsResult> {
   const source = relatedProductsSource();
 
-  if (process.env.NODE_ENV === 'production' || source === 'api') {
-    return { source: 'api', ...(await getSimilarProducts(productId, limit)) };
+  if (process.env.NODE_ENV === "production" || source === "api") {
+    return { source: "api", ...(await getSimilarProducts(productId, limit)) };
   }
 
   try {
     // Loaded on demand so production bundles never contain the preview data
-    const { fetchMockRelatedProducts } = await import('@/features/storefront/data/recommendations');
+    const { fetchMockRelatedProducts } =
+      await import("@/features/storefront/data/recommendations");
     const items = await fetchMockRelatedProducts(productId, limit);
-    return { source, status: 'ok', items };
+    return { source, status: "ok", items };
   } catch (err) {
-    return { source, status: 'error', message: err instanceof Error ? err.message : String(err) };
+    return {
+      source,
+      status: "error",
+      message: err instanceof Error ? err.message : String(err),
+    };
   }
 }

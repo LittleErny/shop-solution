@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Shared SSO Session — Stand-in for Admin & Identity.
@@ -10,9 +10,9 @@
  *     leading to their dedicated module dashboard on a separated domain.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 
-export type UserRole = 'customer' | 'marketing' | 'admin' | 'logistics';
+export type UserRole = "customer" | "marketing" | "admin" | "logistics";
 
 export interface SessionUser {
   userId: string;
@@ -22,66 +22,75 @@ export interface SessionUser {
   dashboardUrl?: string;
 }
 
-export const DASHBOARD_URLS: Record<'marketing' | 'admin' | 'logistics', { title: string; url: string; department: string }> = {
+export const DASHBOARD_URLS: Record<
+  "marketing" | "admin" | "logistics",
+  { title: string; url: string; department: string }
+> = {
   marketing: {
-    title: 'Marketing Dashboard',
-    department: 'Marketing',
-    url: process.env.NEXT_PUBLIC_MARKETING_DASHBOARD_URL || 'https://marketing.deggsshop.com',
+    title: "Marketing Dashboard",
+    department: "Marketing",
+    url:
+      process.env.NEXT_PUBLIC_MARKETING_DASHBOARD_URL ||
+      "https://marketing.deggsshop.com",
   },
   admin: {
-    title: 'Admin Dashboard',
-    department: 'Admin & Identity',
-    url: process.env.NEXT_PUBLIC_ADMIN_DASHBOARD_URL || 'https://admin.deggsshop.com',
+    title: "Admin Dashboard",
+    department: "Admin & Identity",
+    url:
+      process.env.NEXT_PUBLIC_ADMIN_DASHBOARD_URL ||
+      "https://admin.deggsshop.com",
   },
   logistics: {
-    title: 'Logistics Dashboard',
-    department: 'Logistics',
-    url: process.env.NEXT_PUBLIC_LOGISTICS_DASHBOARD_URL || 'https://logistics.deggsshop.com',
+    title: "Logistics Dashboard",
+    department: "Logistics",
+    url:
+      process.env.NEXT_PUBLIC_LOGISTICS_DASHBOARD_URL ||
+      "https://logistics.deggsshop.com",
   },
 };
 
 export const DEMO_USERS: Record<UserRole, SessionUser> = {
   customer: {
-    userId: 'C-1',
-    email: 'customer@deggsshop.com',
-    name: 'Customer',
-    role: 'customer',
+    userId: "C-1",
+    email: "customer@deggsshop.com",
+    name: "Customer",
+    role: "customer",
   },
   marketing: {
-    userId: 'STAFF-MKT-1',
-    email: 'marketing@deggsshop.com',
-    name: 'Sarah',
-    role: 'marketing',
+    userId: "STAFF-MKT-1",
+    email: "marketing@deggsshop.com",
+    name: "Sarah",
+    role: "marketing",
     dashboardUrl: DASHBOARD_URLS.marketing.url,
   },
   admin: {
-    userId: 'STAFF-ADM-1',
-    email: 'admin@deggsshop.com',
-    name: 'Alex',
-    role: 'admin',
+    userId: "STAFF-ADM-1",
+    email: "admin@deggsshop.com",
+    name: "Alex",
+    role: "admin",
     dashboardUrl: DASHBOARD_URLS.admin.url,
   },
   logistics: {
-    userId: 'STAFF-LOG-1',
-    email: 'logistics@deggsshop.com',
-    name: 'Marcus',
-    role: 'logistics',
+    userId: "STAFF-LOG-1",
+    email: "logistics@deggsshop.com",
+    name: "Marcus",
+    role: "logistics",
     dashboardUrl: DASHBOARD_URLS.logistics.url,
   },
 };
 
-const STORAGE_KEY = 'storefront.mockSession';
-const CHANGE_EVENT = 'storefront:mock-session-change';
+const STORAGE_KEY = "storefront.mockSession";
+const CHANGE_EVENT = "storefront:mock-session-change";
 
 let cachedRaw: string | null = null;
 let cachedUser: SessionUser | null = null;
 
 function parseUser(raw: string | null): SessionUser | null {
   if (!raw) return null;
-  if (raw === '1') return DEMO_USERS.customer;
+  if (raw === "1") return DEMO_USERS.customer;
   try {
     const data = JSON.parse(raw);
-    if (data && typeof data === 'object' && typeof data.role === 'string') {
+    if (data && typeof data === "object" && typeof data.role === "string") {
       return data as SessionUser;
     }
     return DEMO_USERS.customer;
@@ -91,7 +100,7 @@ function parseUser(raw: string | null): SessionUser | null {
 }
 
 function readUser(): SessionUser | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
   try {
     const raw =
       window.sessionStorage.getItem(STORAGE_KEY) ??
@@ -111,12 +120,12 @@ function readIsLoggedIn(): boolean {
 }
 
 function subscribe(onChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
+  if (typeof window === "undefined") return () => {};
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  window.addEventListener("storage", onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener("storage", onChange);
   };
 }
 
@@ -125,32 +134,47 @@ function subscribe(onChange: () => void): () => void {
  * `null` during server rendering and hydration (state not known yet).
  */
 export function useMockSession(): boolean | null {
-  return useSyncExternalStore<boolean | null>(subscribe, readIsLoggedIn, () => null);
+  return useSyncExternalStore<boolean | null>(
+    subscribe,
+    readIsLoggedIn,
+    () => null,
+  );
 }
 
 /**
  * The full session user, or `null` when logged out / during SSR.
  */
 export function useSessionUser(): SessionUser | null {
-  return useSyncExternalStore<SessionUser | null>(subscribe, readUser, () => null);
+  return useSyncExternalStore<SessionUser | null>(
+    subscribe,
+    readUser,
+    () => null,
+  );
 }
 
 export function mockLogin(
   userOrRole?: UserRole | Partial<SessionUser>,
-  options?: { remember?: boolean }
+  options?: { remember?: boolean },
 ): void {
   let user: SessionUser;
-  if (!userOrRole || userOrRole === 'customer') {
+  if (!userOrRole || userOrRole === "customer") {
     user = DEMO_USERS.customer;
-  } else if (typeof userOrRole === 'string' && userOrRole in DEMO_USERS) {
+  } else if (typeof userOrRole === "string" && userOrRole in DEMO_USERS) {
     user = DEMO_USERS[userOrRole as UserRole];
-  } else if (typeof userOrRole === 'object') {
-    const role = (userOrRole.role && userOrRole.role in DEMO_USERS ? userOrRole.role : 'customer') as UserRole;
+  } else if (typeof userOrRole === "object") {
+    const role = (
+      userOrRole.role && userOrRole.role in DEMO_USERS
+        ? userOrRole.role
+        : "customer"
+    ) as UserRole;
     user = {
       ...DEMO_USERS[role],
       ...userOrRole,
       role,
-      dashboardUrl: role !== 'customer' ? DASHBOARD_URLS[role as keyof typeof DASHBOARD_URLS].url : undefined,
+      dashboardUrl:
+        role !== "customer"
+          ? DASHBOARD_URLS[role as keyof typeof DASHBOARD_URLS].url
+          : undefined,
     };
   } else {
     user = DEMO_USERS.customer;

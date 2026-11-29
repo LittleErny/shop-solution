@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Wishlist store — customer's wishlist stored in the browser (localStorage).
@@ -7,12 +7,12 @@
  * products in the wishlist. Updates across tabs and components via custom events.
  */
 
-import { useMemo, useSyncExternalStore } from 'react';
-import { getProductById } from '@/features/storefront/data/products';
-import { Product } from '@/features/storefront/types/product';
+import { useMemo, useSyncExternalStore } from "react";
+import { getProductById } from "@/features/storefront/data/products";
+import { Product } from "@/features/storefront/types/product";
 
-const STORAGE_KEY = 'storefront.wishlist';
-const CHANGE_EVENT = 'storefront:wishlist-change';
+const STORAGE_KEY = "storefront.wishlist";
+const CHANGE_EVENT = "storefront:wishlist-change";
 const EMPTY_WISHLIST: string[] = [];
 
 let cachedRaw: string | null = null;
@@ -23,7 +23,7 @@ function parseState(raw: string | null): string[] {
   try {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed.filter((id): id is string => typeof id === 'string');
+      return parsed.filter((id): id is string => typeof id === "string");
     }
     return EMPTY_WISHLIST;
   } catch {
@@ -32,7 +32,7 @@ function parseState(raw: string | null): string[] {
 }
 
 function readState(): string[] {
-  if (typeof window === 'undefined') return EMPTY_WISHLIST;
+  if (typeof window === "undefined") return EMPTY_WISHLIST;
   let raw: string | null;
   try {
     raw = window.localStorage.getItem(STORAGE_KEY);
@@ -49,7 +49,7 @@ function readState(): string[] {
 function writeState(next: string[]): void {
   cachedState = next;
   cachedRaw = JSON.stringify(next);
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, cachedRaw);
     } catch {
@@ -60,12 +60,12 @@ function writeState(next: string[]): void {
 }
 
 function subscribe(onChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
+  if (typeof window === "undefined") return () => {};
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  window.addEventListener("storage", onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener("storage", onChange);
   };
 }
 
@@ -110,7 +110,11 @@ export function isInWishlist(productId: string): boolean {
 // ---------------------------------------------------------------------------
 
 export function useWishlist(): string[] {
-  return useSyncExternalStore<string[]>(subscribe, readState, () => EMPTY_WISHLIST);
+  return useSyncExternalStore<string[]>(
+    subscribe,
+    readState,
+    () => EMPTY_WISHLIST,
+  );
 }
 
 export function useWishlistCount(): number {

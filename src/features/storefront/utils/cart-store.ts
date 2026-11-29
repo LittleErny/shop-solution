@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Cart store — the customer's cart, kept in the browser.
@@ -11,12 +11,18 @@
  * keep the hook and action names.
  */
 
-import { useMemo, useSyncExternalStore } from 'react';
-import { getProductById } from '@/features/storefront/data/products';
-import { CheckoutCartItem, VariantPair } from '@/features/storefront/types/checkout';
-import { CartLine } from '@/features/storefront/types/product';
-import { DiscountResult, evaluateDiscountCode } from '@/features/storefront/utils/mock-api';
-import { includedVat, roundMoney } from '@/features/storefront/utils/pricing';
+import { useMemo, useSyncExternalStore } from "react";
+import { getProductById } from "@/features/storefront/data/products";
+import {
+  CheckoutCartItem,
+  VariantPair,
+} from "@/features/storefront/types/checkout";
+import { CartLine } from "@/features/storefront/types/product";
+import {
+  DiscountResult,
+  evaluateDiscountCode,
+} from "@/features/storefront/utils/mock-api";
+import { includedVat, roundMoney } from "@/features/storefront/utils/pricing";
 
 export const MAX_QUANTITY = 99;
 
@@ -28,9 +34,13 @@ export interface CartState {
   appliedDiscount: DiscountResult | null;
 }
 
-const STORAGE_KEY = 'storefront.cart';
-const CHANGE_EVENT = 'storefront:cart-change';
-const EMPTY_CART: CartState = { lines: [], discountCode: null, appliedDiscount: null };
+const STORAGE_KEY = "storefront.cart";
+const CHANGE_EVENT = "storefront:cart-change";
+const EMPTY_CART: CartState = {
+  lines: [],
+  discountCode: null,
+  appliedDiscount: null,
+};
 
 // useSyncExternalStore needs the same object back while nothing changed,
 // so the parsed state is cached against the raw stored string.
@@ -48,19 +58,28 @@ function parseState(raw: string | null): CartState {
     const parsed = JSON.parse(raw) as Partial<CartState>;
     const lines = Array.isArray(parsed.lines)
       ? parsed.lines
-          .filter((line) => line && typeof line.productId === 'string' && typeof line.lineId === 'string')
+          .filter(
+            (line) =>
+              line &&
+              typeof line.productId === "string" &&
+              typeof line.lineId === "string",
+          )
           .map((line) => ({
             lineId: line.lineId,
             productId: line.productId,
-            variation: typeof line.variation === 'string' ? line.variation : null,
+            variation:
+              typeof line.variation === "string" ? line.variation : null,
             quantity: clampQuantity(Number(line.quantity)),
           }))
       : [];
     return {
       lines,
-      discountCode: typeof parsed.discountCode === 'string' ? parsed.discountCode : null,
+      discountCode:
+        typeof parsed.discountCode === "string" ? parsed.discountCode : null,
       appliedDiscount:
-        parsed.appliedDiscount && typeof parsed.appliedDiscount === 'object' && typeof parsed.appliedDiscount.valid === 'boolean'
+        parsed.appliedDiscount &&
+        typeof parsed.appliedDiscount === "object" &&
+        typeof parsed.appliedDiscount.valid === "boolean"
           ? (parsed.appliedDiscount as DiscountResult)
           : null,
     };
@@ -96,25 +115,34 @@ function writeState(next: CartState): void {
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange); // changes made in another tab
+  window.addEventListener("storage", onChange); // changes made in another tab
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener("storage", onChange);
   };
 }
 
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
-export function addToCart(productId: string, variation: string | null, quantity: number): void {
+export function addToCart(
+  productId: string,
+  variation: string | null,
+  quantity: number,
+): void {
   const state = readState();
-  const lineId = `${productId}::${variation ?? ''}`;
+  const lineId = `${productId}::${variation ?? ""}`;
   const existing = state.lines.find((line) => line.lineId === lineId);
   const lines = existing
     ? state.lines.map((line) =>
-        line.lineId === lineId ? { ...line, quantity: clampQuantity(line.quantity + quantity) } : line
+        line.lineId === lineId
+          ? { ...line, quantity: clampQuantity(line.quantity + quantity) }
+          : line,
       )
-    : [...state.lines, { lineId, productId, variation, quantity: clampQuantity(quantity) }];
+    : [
+        ...state.lines,
+        { lineId, productId, variation, quantity: clampQuantity(quantity) },
+      ];
   writeState({ ...state, lines });
 }
 
@@ -123,17 +151,25 @@ export function setLineQuantity(lineId: string, quantity: number): void {
   writeState({
     ...state,
     lines: state.lines.map((line) =>
-      line.lineId === lineId ? { ...line, quantity: clampQuantity(quantity) } : line
+      line.lineId === lineId
+        ? { ...line, quantity: clampQuantity(quantity) }
+        : line,
     ),
   });
 }
 
 export function removeLine(lineId: string): void {
   const state = readState();
-  writeState({ ...state, lines: state.lines.filter((line) => line.lineId !== lineId) });
+  writeState({
+    ...state,
+    lines: state.lines.filter((line) => line.lineId !== lineId),
+  });
 }
 
-export function setCartDiscount(code: string | null, appliedDiscount: DiscountResult | null = null): void {
+export function setCartDiscount(
+  code: string | null,
+  appliedDiscount: DiscountResult | null = null,
+): void {
   const state = readState();
   writeState({
     ...state,
@@ -155,7 +191,11 @@ export function clearCart(): void {
 // ---------------------------------------------------------------------------
 /** The stored cart, or `null` during server rendering and hydration (not read yet). */
 export function useCart(): CartState | null {
-  return useSyncExternalStore<CartState | null>(subscribe, readState, () => null);
+  return useSyncExternalStore<CartState | null>(
+    subscribe,
+    readState,
+    () => null,
+  );
 }
 
 export interface CartSummary {
@@ -177,10 +217,10 @@ export interface CartSummary {
 export function parseVariationPairs(variation?: string | null): VariantPair[] {
   if (!variation) return [];
   return variation
-    .split(',')
+    .split(",")
     .map((part) => {
-      const idx = part.indexOf(':');
-      if (idx === -1) return { key: 'Option', value: part.trim() };
+      const idx = part.indexOf(":");
+      if (idx === -1) return { key: "Option", value: part.trim() };
       return {
         key: part.slice(0, idx).trim(),
         value: part.slice(idx + 1).trim(),
@@ -210,17 +250,25 @@ export function summariseCart(state: CartState, shippingCost = 0): CartSummary {
     });
   }
 
-  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.lineTotal, 0));
+  const subtotal = roundMoney(
+    items.reduce((sum, item) => sum + item.lineTotal, 0),
+  );
   let discount: DiscountResult | null = null;
   if (state.discountCode) {
     if (state.appliedDiscount && state.appliedDiscount.valid) {
       discount = state.appliedDiscount;
     } else {
-      discount = evaluateDiscountCode(state.discountCode, subtotal, shippingCost);
+      discount = evaluateDiscountCode(
+        state.discountCode,
+        subtotal,
+        shippingCost,
+      );
     }
   }
   const discountAmount = discount?.valid ? discount.discountTotal : 0;
-  const total = roundMoney(Math.max(0, subtotal - discountAmount + shippingCost));
+  const total = roundMoney(
+    Math.max(0, subtotal - discountAmount + shippingCost),
+  );
 
   return {
     items,
@@ -238,5 +286,8 @@ export function summariseCart(state: CartState, shippingCost = 0): CartSummary {
 /** Cart items and totals, re-calculated whenever the cart changes; `null` until the cart has been read. */
 export function useCartSummary(shippingCost = 0): CartSummary | null {
   const state = useCart();
-  return useMemo(() => (state ? summariseCart(state, shippingCost) : null), [state, shippingCost]);
+  return useMemo(
+    () => (state ? summariseCart(state, shippingCost) : null),
+    [state, shippingCost],
+  );
 }

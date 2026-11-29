@@ -23,8 +23,8 @@ import {
   categoriesPreviewScenario,
   fetchSimulatedCategories,
   getCatalogueCategories,
-} from '@/features/storefront/data/categories';
-import type { CategoriesResult } from '@/features/storefront/types/category';
+} from "@/features/storefront/data/categories";
+import type { CategoriesResult } from "@/features/storefront/types/category";
 
 /** Never throws; failures come back as `status: 'error'`. */
 export async function loadCategories(attempt = 0): Promise<CategoriesResult> {
@@ -33,9 +33,12 @@ export async function loadCategories(attempt = 0): Promise<CategoriesResult> {
     const categories = scenario
       ? await fetchSimulatedCategories(scenario, attempt)
       : getCatalogueCategories();
-    return { status: 'ok', categories };
+    return { status: "ok", categories };
   } catch (err) {
-    return { status: 'error', message: err instanceof Error ? err.message : String(err) };
+    return {
+      status: "error",
+      message: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 

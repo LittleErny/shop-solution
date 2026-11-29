@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * StickyAddToCart — product page bar fixed to the bottom of the screen.
@@ -15,12 +15,12 @@
  * Styles: .pdp-sticky* in globals.css.
  */
 
-import { useEffect } from 'react';
-import Image from 'next/image';
-import { formatCurrency } from '@/features/storefront/utils/pricing';
-import { Product } from '@/features/storefront/types/product';
+import { useEffect } from "react";
+import Image from "next/image";
+import { formatCurrency } from "@/features/storefront/utils/pricing";
+import { Product } from "@/features/storefront/types/product";
 
-const BAR_SPACE = '88px';
+const BAR_SPACE = "88px";
 
 export default function StickyAddToCart({
   product,
@@ -52,7 +52,7 @@ export default function StickyAddToCart({
 
   return (
     <div
-      className={visible ? 'pdp-sticky is-visible' : 'pdp-sticky'}
+      className={visible ? "pdp-sticky is-visible" : "pdp-sticky"}
       role="region"
       aria-label="Quick add to cart"
       aria-hidden={!visible}
@@ -61,13 +61,22 @@ export default function StickyAddToCart({
       <div className="pdp-sticky__inner">
         {product.images[0] && (
           <div className="pdp-sticky__thumb">
-            <Image src={product.images[0]} alt="" fill sizes="48px" style={{ objectFit: 'cover' }} />
+            <Image
+              src={product.images[0]}
+              alt=""
+              fill
+              sizes="48px"
+              style={{ objectFit: "cover" }}
+            />
           </div>
         )}
         <div className="pdp-sticky__text">
           <p className="pdp-sticky__name">{product.name}</p>
           <p className="pdp-sticky__meta">
-            {needsOption ? 'Choose your options' : selectionSummary ?? (quantity > 1 ? `Qty ${quantity}` : product.sellerName)}
+            {needsOption
+              ? "Choose your options"
+              : (selectionSummary ??
+                (quantity > 1 ? `Qty ${quantity}` : product.sellerName))}
           </p>
         </div>
         <p className="pdp-sticky__price">
@@ -79,7 +88,11 @@ export default function StickyAddToCart({
           className="btn btn-primary pdp-sticky__action"
           onClick={needsOption ? onChooseOptions : onAdd}
         >
-          {needsOption ? 'Choose options' : justAdded ? '✓ Added' : 'Add to cart'}
+          {needsOption
+            ? "Choose options"
+            : justAdded
+              ? "✓ Added"
+              : "Add to cart"}
         </button>
       </div>
     </div>

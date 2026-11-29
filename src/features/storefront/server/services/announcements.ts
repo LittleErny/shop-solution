@@ -20,12 +20,21 @@
  * information to ShippingNotice here; return null to hide the area.
  */
 
-import { defaultPromo, defaultShippingNotice, infoLinks } from '@/features/storefront/data/announcements';
-import type { AnnouncementLink, AnnouncementPromo, ShippingNotice } from '@/features/storefront/types/announcement';
+import {
+  defaultPromo,
+  defaultShippingNotice,
+  infoLinks,
+} from "@/features/storefront/data/announcements";
+import type {
+  AnnouncementLink,
+  AnnouncementPromo,
+  ShippingNotice,
+} from "@/features/storefront/types/announcement";
 
 export async function loadAnnouncementPromo(): Promise<AnnouncementPromo | null> {
-  if (process.env.NODE_ENV !== 'production') {
-    const { previewPromo } = await import('@/features/storefront/data/announcements/previewAnnouncement');
+  if (process.env.NODE_ENV !== "production") {
+    const { previewPromo } =
+      await import("@/features/storefront/data/announcements/previewAnnouncement");
     return previewPromo;
   }
   return defaultPromo;

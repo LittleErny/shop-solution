@@ -5,30 +5,30 @@
  * and follow in the order the category service returns them.
  */
 
-import type { CategoryIconId } from '@/features/storefront/types/categoryShortcut';
+import type { CategoryIconId } from "@/features/storefront/types/categoryShortcut";
 
 export const SHORTCUT_ORDER = [
-  'Fashion',
-  'Electronics',
-  'Home & Living',
-  'Beauty',
-  'Sports & Outdoor',
-  'Accessories',
-  'Footwear',
-  'Books',
-  'Toys & Games',
-  'Automotive',
+  "Fashion",
+  "Electronics",
+  "Home & Living",
+  "Beauty",
+  "Sports & Outdoor",
+  "Accessories",
+  "Footwear",
+  "Books",
+  "Toys & Games",
+  "Automotive",
 ];
 
 export const SHORTCUT_ICONS: Record<string, CategoryIconId> = {
-  Fashion: 'shirt',
-  Electronics: 'headphones',
-  'Home & Living': 'lamp',
-  Beauty: 'sparkles',
-  'Sports & Outdoor': 'dumbbell',
-  Accessories: 'watch',
-  Footwear: 'shoe',
-  Books: 'book',
-  'Toys & Games': 'gamepad',
-  Automotive: 'car',
+  Fashion: "shirt",
+  Electronics: "headphones",
+  "Home & Living": "lamp",
+  Beauty: "sparkles",
+  "Sports & Outdoor": "dumbbell",
+  Accessories: "watch",
+  Footwear: "shoe",
+  Books: "book",
+  "Toys & Games": "gamepad",
+  Automotive: "car",
 };

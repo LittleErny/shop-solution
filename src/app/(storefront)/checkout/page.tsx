@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Checkout Page — ui-spec §3.5 & DESIGN.md
@@ -18,28 +18,58 @@
  * Styled with tokens.css and the shared classes in globals.css (DESIGN.md).
  */
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import DiscountCodeBox from '@/features/storefront/components/DiscountCodeBox';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import DiscountCodeBox from "@/features/storefront/components/DiscountCodeBox";
 import {
   mockDefaultShippingAddress,
   mockDefaultBillingAddress,
   mockLoggedInCustomer,
   mockSavedPaymentMethods,
-} from '@/features/storefront/data/checkout';
-import { Address, CheckoutCartItem, ConfirmedOrder, CreditCardDetails, ShippingMethod } from '@/features/storefront/types/checkout';
-import { CartSummary, clearCart, useCartSummary } from '@/features/storefront/utils/cart-store';
-import { OrderError, fetchShippingMethods, placeOrder } from '@/features/storefront/utils/mock-api';
-import { recordOrderPlacedEvent } from '@/features/storefront/utils/marketing-api';
-import { getAttributionToken, clearAttributionToken } from '@/features/storefront/utils/attribution';
-import { authClient } from '@/features/admin-identity';
-import { VAT_PERCENT_LABEL, formatCurrency } from '@/features/storefront/utils/pricing';
-import { ROUTES, loginWithReturn } from '@/features/storefront/utils/routes';
-import { COUNTRIES, DEFAULT_COUNTRY, inferCountryFromBrowser } from '@/features/storefront/utils/countries';
-import { AddressSuggestion, lookupAddressOnline } from '@/features/storefront/utils/address-lookup';
-import CreditCardIcons from '@/features/storefront/components/CreditCardIcons';
-import PaymentSection, { detectCardBrand, validateCardDetails } from '@/features/storefront/components/PaymentSection';
+} from "@/features/storefront/data/checkout";
+import {
+  Address,
+  CheckoutCartItem,
+  ConfirmedOrder,
+  CreditCardDetails,
+  ShippingMethod,
+} from "@/features/storefront/types/checkout";
+import {
+  CartSummary,
+  clearCart,
+  useCartSummary,
+} from "@/features/storefront/utils/cart-store";
+import {
+  OrderError,
+  fetchShippingMethods,
+  placeOrder,
+} from "@/features/storefront/utils/mock-api";
+import { recordOrderPlacedEvent } from "@/features/storefront/utils/marketing-api";
+import {
+  getAttributionToken,
+  clearAttributionToken,
+} from "@/features/storefront/utils/attribution";
+import { authClient } from "@/features/admin-identity";
+import {
+  VAT_PERCENT_LABEL,
+  formatCurrency,
+} from "@/features/storefront/utils/pricing";
+import { ROUTES, loginWithReturn } from "@/features/storefront/utils/routes";
+import {
+  COUNTRIES,
+  DEFAULT_COUNTRY,
+  inferCountryFromBrowser,
+} from "@/features/storefront/utils/countries";
+import {
+  AddressSuggestion,
+  lookupAddressOnline,
+} from "@/features/storefront/utils/address-lookup";
+import CreditCardIcons from "@/features/storefront/components/CreditCardIcons";
+import PaymentSection, {
+  detectCardBrand,
+  validateCardDetails,
+} from "@/features/storefront/components/PaymentSection";
 
 // ---------------------------------------------------------------------------
 // Types & Steps
@@ -47,16 +77,16 @@ import PaymentSection, { detectCardBrand, validateCardDetails } from '@/features
 type Step = 1 | 2 | 3 | 4;
 
 const STEPS: { label: string; id: Step }[] = [
-  { label: 'Address', id: 1 },
-  { label: 'Shipping', id: 2 },
-  { label: 'Review & Purchase', id: 3 },
-  { label: 'Confirmation', id: 4 },
+  { label: "Address", id: 1 },
+  { label: "Shipping", id: 2 },
+  { label: "Review & Purchase", id: 3 },
+  { label: "Confirmation", id: 4 },
 ];
 
 type ShippingLoad =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; methods: ShippingMethod[] };
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; methods: ShippingMethod[] };
 
 /** Everything the confirmation step shows; kept after the cart has been emptied. */
 interface Confirmation {
@@ -69,30 +99,41 @@ interface Confirmation {
 }
 
 // Each step's heading carries this id; focus moves there on step changes (ui-spec §7)
-const STEP_HEADING_ID = 'checkout-step-heading';
+const STEP_HEADING_ID = "checkout-step-heading";
 
 // ---------------------------------------------------------------------------
 // Address validation — rules and texts from ui-spec §6
 // ---------------------------------------------------------------------------
 type AddressErrors = Partial<Record<keyof Address, string>>;
 
-const ADDRESS_FIELD_ORDER: (keyof Address)[] = ['fullName', 'street', 'houseNumber', 'postcode', 'city', 'country'];
+const ADDRESS_FIELD_ORDER: (keyof Address)[] = [
+  "fullName",
+  "street",
+  "houseNumber",
+  "postcode",
+  "city",
+  "country",
+];
 
 function validateAddress(address: Address): AddressErrors {
   const errors: AddressErrors = {};
-  if (!address.fullName.trim()) errors.fullName = 'Full name is required.';
-  if (!address.street.trim()) errors.street = 'Street is required.';
-  if (!address.houseNumber.trim()) errors.houseNumber = 'House number is required.';
-  if (!address.postcode.trim()) errors.postcode = 'Postcode is required.';
-  else if (!/^\d{4,10}$/.test(address.postcode.trim())) errors.postcode = 'Please enter a valid postcode.';
-  if (!address.city.trim()) errors.city = 'City is required.';
-  if (!COUNTRIES.includes(address.country as (typeof COUNTRIES)[number])) errors.country = 'Please select a country.';
+  if (!address.fullName.trim()) errors.fullName = "Full name is required.";
+  if (!address.street.trim()) errors.street = "Street is required.";
+  if (!address.houseNumber.trim())
+    errors.houseNumber = "House number is required.";
+  if (!address.postcode.trim()) errors.postcode = "Postcode is required.";
+  else if (!/^\d{4,10}$/.test(address.postcode.trim()))
+    errors.postcode = "Please enter a valid postcode.";
+  if (!address.city.trim()) errors.city = "City is required.";
+  if (!COUNTRIES.includes(address.country as (typeof COUNTRIES)[number]))
+    errors.country = "Please select a country.";
   return errors;
 }
 
 function validateEmail(email: string): string | undefined {
-  if (!email.trim()) return 'Email is required.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Please enter a valid email address.';
+  if (!email.trim()) return "Email is required.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+    return "Please enter a valid email address.";
   return undefined;
 }
 
@@ -107,28 +148,46 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
           const isActive = step.id === currentStep;
           const isCompleted = step.id < currentStep;
           return (
-            <li key={step.id} className="flex items-center flex-1" aria-current={isActive ? 'step' : undefined}>
+            <li
+              key={step.id}
+              className="flex items-center flex-1"
+              aria-current={isActive ? "step" : undefined}
+            >
               <div className="flex items-center gap-2">
                 <div
                   className="w-7 h-7 flex items-center justify-center text-xs font-semibold transition-colors"
                   style={{
-                    borderRadius: 'var(--radius)',
-                    background: isCompleted || isActive ? 'var(--color-primary)' : 'var(--color-neutral-200)',
-                    color: isCompleted || isActive ? 'var(--color-primary-fg)' : 'var(--color-text-muted)',
+                    borderRadius: "var(--radius)",
+                    background:
+                      isCompleted || isActive
+                        ? "var(--color-primary)"
+                        : "var(--color-neutral-200)",
+                    color:
+                      isCompleted || isActive
+                        ? "var(--color-primary-fg)"
+                        : "var(--color-text-muted)",
                   }}
                 >
-                  {isCompleted ? '✓' : step.id}
+                  {isCompleted ? "✓" : step.id}
                 </div>
                 <span className="sr-only">
-                  {isCompleted ? 'Completed: ' : isActive ? 'Current step: ' : ''}
+                  {isCompleted
+                    ? "Completed: "
+                    : isActive
+                      ? "Current step: "
+                      : ""}
                   {step.label}
                 </span>
                 <span
                   aria-hidden="true"
                   className="text-xs hidden sm:inline-block font-medium"
                   style={{
-                    color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                    fontWeight: isActive ? 'var(--font-weight-bold)' : 'var(--font-weight-medium)',
+                    color: isActive
+                      ? "var(--color-primary)"
+                      : "var(--color-text-muted)",
+                    fontWeight: isActive
+                      ? "var(--font-weight-bold)"
+                      : "var(--font-weight-medium)",
                   }}
                 >
                   {step.label}
@@ -138,7 +197,11 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
               {idx < STEPS.length - 1 && (
                 <div
                   className="flex-1 h-0.5 mx-3"
-                  style={{ background: isCompleted ? 'var(--color-primary)' : 'var(--color-frame)' }}
+                  style={{
+                    background: isCompleted
+                      ? "var(--color-primary)"
+                      : "var(--color-frame)",
+                  }}
                 />
               )}
             </li>
@@ -152,51 +215,74 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
 // ---------------------------------------------------------------------------
 // Sub-component: Checkout Gate (unauthenticated users)
 // ---------------------------------------------------------------------------
-function CheckoutGate({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
+function CheckoutGate({
+  onContinueAsGuest,
+}: {
+  onContinueAsGuest: () => void;
+}) {
   return (
     <div className="card p-8 flex flex-col items-center gap-5 text-center max-w-lg mx-auto">
       <div
         aria-hidden="true"
         className="w-12 h-12 flex items-center justify-center text-xl font-bold"
         style={{
-          borderRadius: 'var(--radius)',
-          background: 'var(--color-primary-subtle)',
-          color: 'var(--color-primary)',
+          borderRadius: "var(--radius)",
+          background: "var(--color-primary-subtle)",
+          color: "var(--color-primary)",
         }}
       >
         👤
       </div>
       <div>
-        <h2 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text-main)' }}>
+        <h2
+          className="text-xl font-bold mb-1"
+          style={{ color: "var(--color-text-main)" }}
+        >
           How would you like to check out?
         </h2>
-        <p className="text-sm max-w-sm" style={{ color: 'var(--color-text-muted)' }}>
+        <p
+          className="text-sm max-w-sm"
+          style={{ color: "var(--color-text-muted)" }}
+        >
           Sign in to use your saved addresses, or continue as a guest.
         </p>
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-xs mt-2">
-        <Link href={loginWithReturn(ROUTES.checkout)} className="btn btn-primary w-full">
+        <Link
+          href={loginWithReturn(ROUTES.checkout)}
+          className="btn btn-primary w-full"
+        >
           Log in to your account
         </Link>
-        <button type="button" onClick={onContinueAsGuest} className="btn btn-secondary w-full">
+        <button
+          type="button"
+          onClick={onContinueAsGuest}
+          className="btn btn-secondary w-full"
+        >
           Continue as guest
         </button>
       </div>
 
-      <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-        New here?{' '}
+      <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+        New here?{" "}
         <Link
           href={`${ROUTES.register}?next=${encodeURIComponent(ROUTES.checkout)}`}
           className="font-semibold underline"
-          style={{ color: 'var(--color-primary)' }}
+          style={{ color: "var(--color-primary)" }}
         >
           Create an account
         </Link>
       </p>
 
-      <div className="flex flex-col items-center gap-1.5 mt-2 pt-4 border-t w-full max-w-xs" style={{ borderColor: 'var(--color-frame)' }}>
-        <span className="text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+      <div
+        className="flex flex-col items-center gap-1.5 mt-2 pt-4 border-t w-full max-w-xs"
+        style={{ borderColor: "var(--color-frame)" }}
+      >
+        <span
+          className="text-[11px] font-semibold"
+          style={{ color: "var(--color-text-muted)" }}
+        >
           Accepted payment methods
         </span>
         <CreditCardIcons size="sm" />
@@ -224,10 +310,10 @@ function TextField({
   onChange,
   error,
   hint,
-  type = 'text',
+  type = "text",
   autoComplete,
   inputMode,
-  className = '',
+  className = "",
 }: {
   id: string;
   label: string;
@@ -235,17 +321,24 @@ function TextField({
   onChange: (value: string) => void;
   error?: string;
   hint?: string;
-  type?: 'text' | 'email';
+  type?: "text" | "email";
   autoComplete?: string;
-  inputMode?: 'numeric';
+  inputMode?: "numeric";
   className?: string;
 }) {
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-sm font-semibold" style={{ color: 'var(--color-text-main)' }}>
-        {label} <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span>
+      <label
+        htmlFor={id}
+        className="text-sm font-semibold"
+        style={{ color: "var(--color-text-main)" }}
+      >
+        {label}{" "}
+        <span aria-hidden="true" style={{ color: "var(--color-error)" }}>
+          *
+        </span>
       </label>
       <input
         id={id}
@@ -261,7 +354,11 @@ function TextField({
       />
       <FieldError id={errorId} message={error} />
       {!error && hint && (
-        <span id={hintId} className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+        <span
+          id={hintId}
+          className="text-xs"
+          style={{ color: "var(--color-text-muted)" }}
+        >
           {hint}
         </span>
       )}
@@ -277,7 +374,7 @@ function StreetAutocompleteField({
   onSelectSuggestion,
   error,
   autoComplete,
-  className = '',
+  className = "",
 }: {
   id: string;
   label: string;
@@ -293,7 +390,10 @@ function StreetAutocompleteField({
   const [isLoading, setIsLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isClientOnline, setIsClientOnline] = useState<boolean>(() => {
-    if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.onLine === "boolean"
+    ) {
       return navigator.onLine;
     }
     return true;
@@ -310,11 +410,11 @@ function StreetAutocompleteField({
       setIsLoading(false);
     };
 
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
     };
   }, []);
 
@@ -355,30 +455,33 @@ function StreetAutocompleteField({
 
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isOpen || suggestions.length === 0) return;
 
-    if (e.key === 'ArrowDown') {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : 0));
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length - 1));
-    } else if (e.key === 'Enter') {
+    } else if (e.key === "Enter") {
       if (activeIndex >= 0 && activeIndex < suggestions.length) {
         e.preventDefault();
         onSelectSuggestion(suggestions[activeIndex]);
         setIsOpen(false);
       }
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setIsOpen(false);
     }
   };
@@ -389,13 +492,26 @@ function StreetAutocompleteField({
   };
 
   return (
-    <div ref={containerRef} className={`relative flex flex-col gap-1.5 ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative flex flex-col gap-1.5 ${className}`}
+    >
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="text-sm font-semibold" style={{ color: 'var(--color-text-main)' }}>
-          {label} <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span>
+        <label
+          htmlFor={id}
+          className="text-sm font-semibold"
+          style={{ color: "var(--color-text-main)" }}
+        >
+          {label}{" "}
+          <span aria-hidden="true" style={{ color: "var(--color-error)" }}>
+            *
+          </span>
         </label>
         {isLoading && (
-          <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+          <span
+            className="text-xs"
+            style={{ color: "var(--color-text-muted)" }}
+          >
             Searching…
           </span>
         )}
@@ -435,23 +551,25 @@ function StreetAutocompleteField({
           aria-label="Address suggestions"
           className="absolute left-0 right-0 top-full mt-1 z-50 overflow-hidden shadow-lg border"
           style={{
-            background: 'var(--color-surface)',
-            borderColor: 'var(--color-frame)',
-            borderRadius: 'var(--radius)',
-            maxHeight: '260px',
-            overflowY: 'auto',
+            background: "var(--color-surface)",
+            borderColor: "var(--color-frame)",
+            borderRadius: "var(--radius)",
+            maxHeight: "260px",
+            overflowY: "auto",
           }}
         >
           <li
             className="px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase border-b select-none flex items-center justify-between"
             style={{
-              background: 'var(--color-neutral-100)',
-              color: 'var(--color-text-muted)',
-              borderColor: 'var(--color-frame)',
+              background: "var(--color-neutral-100)",
+              color: "var(--color-text-muted)",
+              borderColor: "var(--color-frame)",
             }}
           >
             <span>Suggested addresses</span>
-            <span className="text-[10px] lowercase font-normal">Click to auto-fill</span>
+            <span className="text-[10px] lowercase font-normal">
+              Click to auto-fill
+            </span>
           </li>
           {suggestions.map((suggestion, index) => {
             const isHighlighted = index === activeIndex;
@@ -464,15 +582,25 @@ function StreetAutocompleteField({
                 onClick={() => handleSelect(suggestion)}
                 className="px-3 py-2.5 cursor-pointer text-left transition-colors border-b last:border-b-0"
                 style={{
-                  background: isHighlighted ? 'var(--color-primary-subtle)' : 'transparent',
-                  borderColor: 'var(--color-frame)',
+                  background: isHighlighted
+                    ? "var(--color-primary-subtle)"
+                    : "transparent",
+                  borderColor: "var(--color-frame)",
                 }}
               >
-                <div className="text-sm font-semibold" style={{ color: 'var(--color-text-main)' }}>
+                <div
+                  className="text-sm font-semibold"
+                  style={{ color: "var(--color-text-main)" }}
+                >
                   {suggestion.street} {suggestion.houseNumber}
                 </div>
-                <div className="text-xs truncate" style={{ color: 'var(--color-text-muted)' }}>
-                  {[suggestion.postcode, suggestion.city, suggestion.country].filter(Boolean).join(', ')}
+                <div
+                  className="text-xs truncate"
+                  style={{ color: "var(--color-text-muted)" }}
+                >
+                  {[suggestion.postcode, suggestion.city, suggestion.country]
+                    .filter(Boolean)
+                    .join(", ")}
                 </div>
               </li>
             );
@@ -493,7 +621,7 @@ function AddressFields({
   onClearError,
 }: {
   /** "shipping" or "billing" — prefixes the field ids and the autofill section */
-  idPrefix: 'shipping' | 'billing';
+  idPrefix: "shipping" | "billing";
   legend: string;
   address: Address;
   onChange: (address: Address) => void;
@@ -513,19 +641,24 @@ function AddressFields({
       houseNumber: s.houseNumber || address.houseNumber,
       postcode: s.postcode || address.postcode,
       city: s.city || address.city,
-      country: COUNTRIES.includes(s.country as (typeof COUNTRIES)[number]) ? s.country : address.country,
+      country: COUNTRIES.includes(s.country as (typeof COUNTRIES)[number])
+        ? s.country
+        : address.country,
     };
     onChange(updated);
-    if (s.street) onClearError('street');
-    if (s.houseNumber) onClearError('houseNumber');
-    if (s.postcode) onClearError('postcode');
-    if (s.city) onClearError('city');
-    if (s.country) onClearError('country');
+    if (s.street) onClearError("street");
+    if (s.houseNumber) onClearError("houseNumber");
+    if (s.postcode) onClearError("postcode");
+    if (s.city) onClearError("city");
+    if (s.country) onClearError("country");
   };
 
   return (
     <fieldset>
-      <legend className="text-base font-bold mb-3" style={{ color: 'var(--color-text-main)' }}>
+      <legend
+        className="text-base font-bold mb-3"
+        style={{ color: "var(--color-text-main)" }}
+      >
         {legend}
       </legend>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -533,7 +666,7 @@ function AddressFields({
           id={`${idPrefix}-fullName`}
           label="Full name"
           value={address.fullName}
-          onChange={update('fullName')}
+          onChange={update("fullName")}
           error={errors.fullName}
           autoComplete={`${idPrefix} name`}
           className="sm:col-span-2"
@@ -542,7 +675,7 @@ function AddressFields({
           id={`${idPrefix}-street`}
           label="Street"
           value={address.street}
-          onChange={update('street')}
+          onChange={update("street")}
           onSelectSuggestion={handleSelectSuggestion}
           error={errors.street}
           autoComplete={`${idPrefix} address-line1`}
@@ -551,7 +684,7 @@ function AddressFields({
           id={`${idPrefix}-houseNumber`}
           label="House number"
           value={address.houseNumber}
-          onChange={update('houseNumber')}
+          onChange={update("houseNumber")}
           error={errors.houseNumber}
           autoComplete={`${idPrefix} address-line2`}
         />
@@ -559,7 +692,7 @@ function AddressFields({
           id={`${idPrefix}-postcode`}
           label="Postcode"
           value={address.postcode}
-          onChange={update('postcode')}
+          onChange={update("postcode")}
           error={errors.postcode}
           hint="Digits only, e.g. 80539"
           autoComplete={`${idPrefix} postal-code`}
@@ -569,21 +702,28 @@ function AddressFields({
           id={`${idPrefix}-city`}
           label="City"
           value={address.city}
-          onChange={update('city')}
+          onChange={update("city")}
           error={errors.city}
           autoComplete={`${idPrefix} address-level2`}
         />
 
         <div className="sm:col-span-2 flex flex-col gap-1.5">
-          <label htmlFor={countryId} className="text-sm font-semibold" style={{ color: 'var(--color-text-main)' }}>
-            Country <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span>
+          <label
+            htmlFor={countryId}
+            className="text-sm font-semibold"
+            style={{ color: "var(--color-text-main)" }}
+          >
+            Country{" "}
+            <span aria-hidden="true" style={{ color: "var(--color-error)" }}>
+              *
+            </span>
           </label>
           <select
             id={countryId}
             required
             autoComplete={`${idPrefix} country-name`}
             value={address.country}
-            onChange={(e) => update('country')(e.target.value)}
+            onChange={(e) => update("country")(e.target.value)}
             aria-invalid={errors.country ? true : undefined}
             aria-describedby={errors.country ? `${countryId}-error` : undefined}
             className="field-input"
@@ -613,18 +753,27 @@ function OrderItems({ items }: { items: CheckoutCartItem[] }) {
           <div
             className="relative w-14 h-14 overflow-hidden flex-shrink-0"
             style={{
-              borderRadius: 'var(--radius)',
-              background: 'var(--color-neutral-100)',
-              border: '1px solid var(--color-frame)',
+              borderRadius: "var(--radius)",
+              background: "var(--color-neutral-100)",
+              border: "1px solid var(--color-frame)",
             }}
           >
-            <Image src={item.thumbnailUrl} alt="" fill sizes="56px" className="object-cover" />
+            <Image
+              src={item.thumbnailUrl}
+              alt=""
+              fill
+              sizes="56px"
+              className="object-cover"
+            />
           </div>
           <div className="flex-1 text-left" style={{ minWidth: 0 }}>
-            <p className="text-sm font-semibold truncate" style={{ color: 'var(--color-text-main)' }}>
+            <p
+              className="text-sm font-semibold truncate"
+              style={{ color: "var(--color-text-main)" }}
+            >
               {item.productName}
             </p>
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
               Seller: {item.sellerName}
             </p>
             {item.variants && item.variants.length > 0 ? (
@@ -634,9 +783,9 @@ function OrderItems({ items }: { items: CheckoutCartItem[] }) {
                     key={pIdx}
                     className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded"
                     style={{
-                      background: 'var(--color-neutral-100)',
-                      color: 'var(--color-text-muted)',
-                      border: '1px solid var(--color-frame)',
+                      background: "var(--color-neutral-100)",
+                      color: "var(--color-text-muted)",
+                      border: "1px solid var(--color-frame)",
                     }}
                   >
                     {v.key}: {v.value}
@@ -644,19 +793,25 @@ function OrderItems({ items }: { items: CheckoutCartItem[] }) {
                 ))}
               </div>
             ) : item.variation ? (
-              <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+              <p
+                className="text-xs mt-0.5"
+                style={{ color: "var(--color-text-muted)" }}
+              >
                 {item.variation}
               </p>
             ) : null}
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
               Quantity: {item.quantity}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold" style={{ color: 'var(--color-text-main)' }}>
+            <p
+              className="text-sm font-bold"
+              style={{ color: "var(--color-text-main)" }}
+            >
               {formatCurrency(item.lineTotal)}
             </p>
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
               {formatCurrency(item.unitPrice)} each
             </p>
           </div>
@@ -673,7 +828,7 @@ function OrderTotals({
   shippingCost,
   vatAmount,
   total,
-  totalLabel = 'Total Amount',
+  totalLabel = "Total Amount",
 }: {
   subtotal: number;
   discountCode: string | null;
@@ -688,33 +843,52 @@ function OrderTotals({
     <>
       <dl className="flex flex-col gap-2 text-sm">
         <div className="flex justify-between">
-          <dt style={{ color: 'var(--color-text-muted)' }}>
-            Subtotal <span className="text-xs font-normal">(incl. {VAT_PERCENT_LABEL} VAT)</span>
+          <dt style={{ color: "var(--color-text-muted)" }}>
+            Subtotal{" "}
+            <span className="text-xs font-normal">
+              (incl. {VAT_PERCENT_LABEL} VAT)
+            </span>
           </dt>
-          <dd style={{ color: 'var(--color-text-main)' }}>{formatCurrency(subtotal)}</dd>
+          <dd style={{ color: "var(--color-text-main)" }}>
+            {formatCurrency(subtotal)}
+          </dd>
         </div>
         {discountAmount > 0 && (
           <div className="flex justify-between">
-            <dt style={{ color: 'var(--color-text-muted)' }}>Discount ({discountCode})</dt>
-            <dd style={{ color: 'var(--color-success)' }}>−{formatCurrency(discountAmount)}</dd>
+            <dt style={{ color: "var(--color-text-muted)" }}>
+              Discount ({discountCode})
+            </dt>
+            <dd style={{ color: "var(--color-success)" }}>
+              −{formatCurrency(discountAmount)}
+            </dd>
           </div>
         )}
         <div className="flex justify-between">
-          <dt style={{ color: 'var(--color-text-muted)' }}>Shipping</dt>
-          <dd style={{ color: 'var(--color-text-main)' }}>
-            {shippingCost === null ? '—' : shippingCost === 0 ? 'Free' : formatCurrency(shippingCost)}
+          <dt style={{ color: "var(--color-text-muted)" }}>Shipping</dt>
+          <dd style={{ color: "var(--color-text-main)" }}>
+            {shippingCost === null
+              ? "—"
+              : shippingCost === 0
+                ? "Free"
+                : formatCurrency(shippingCost)}
           </dd>
         </div>
         <div className="flex justify-between">
-          <dt style={{ color: 'var(--color-text-muted)' }}>Included VAT ({VAT_PERCENT_LABEL})</dt>
-          <dd style={{ color: 'var(--color-text-muted)' }}>{formatCurrency(vatAmount)}</dd>
+          <dt style={{ color: "var(--color-text-muted)" }}>
+            Included VAT ({VAT_PERCENT_LABEL})
+          </dt>
+          <dd style={{ color: "var(--color-text-muted)" }}>
+            {formatCurrency(vatAmount)}
+          </dd>
         </div>
         <div className="flex justify-between font-bold border-t pt-3 text-base">
-          <dt style={{ color: 'var(--color-text-main)' }}>{totalLabel}</dt>
-          <dd style={{ color: 'var(--color-primary)' }}>{formatCurrency(total)}</dd>
+          <dt style={{ color: "var(--color-text-main)" }}>{totalLabel}</dt>
+          <dd style={{ color: "var(--color-primary)" }}>
+            {formatCurrency(total)}
+          </dd>
         </div>
       </dl>
-      <p className="text-xs mt-2" style={{ color: 'var(--color-text-muted)' }}>
+      <p className="text-xs mt-2" style={{ color: "var(--color-text-muted)" }}>
         All item prices and subtotal include statutory {VAT_PERCENT_LABEL} VAT.
       </p>
     </>
@@ -723,8 +897,14 @@ function OrderTotals({
 
 function AddressBlock({ address }: { address: Address }) {
   return (
-    <address className="text-sm" style={{ fontStyle: 'normal', color: 'var(--color-text-muted)' }}>
-      <span className="font-medium block" style={{ color: 'var(--color-text-main)' }}>
+    <address
+      className="text-sm"
+      style={{ fontStyle: "normal", color: "var(--color-text-muted)" }}
+    >
+      <span
+        className="font-medium block"
+        style={{ color: "var(--color-text-main)" }}
+      >
         {address.fullName}
       </span>
       <span className="block">
@@ -772,16 +952,22 @@ function StepAddress({
 
     const nextEmailError = isGuest ? validateEmail(guestEmail) : undefined;
     const nextShippingErrors = validateAddress(shippingAddress);
-    const nextBillingErrors = billingSameAsShipping ? {} : validateAddress(billingAddress);
+    const nextBillingErrors = billingSameAsShipping
+      ? {}
+      : validateAddress(billingAddress);
     setEmailError(nextEmailError);
     setShippingErrors(nextShippingErrors);
     setBillingErrors(nextBillingErrors);
 
     // Move focus to the first field with an error (ui-spec §8)
-    const firstShippingError = ADDRESS_FIELD_ORDER.find((field) => nextShippingErrors[field]);
-    const firstBillingError = ADDRESS_FIELD_ORDER.find((field) => nextBillingErrors[field]);
+    const firstShippingError = ADDRESS_FIELD_ORDER.find(
+      (field) => nextShippingErrors[field],
+    );
+    const firstBillingError = ADDRESS_FIELD_ORDER.find(
+      (field) => nextBillingErrors[field],
+    );
     const firstInvalidId = nextEmailError
-      ? 'guest-email'
+      ? "guest-email"
       : firstShippingError
         ? `shipping-${firstShippingError}`
         : firstBillingError
@@ -796,30 +982,38 @@ function StepAddress({
   };
 
   return (
-    <form onSubmit={handleContinue} noValidate className="card p-6 flex flex-col gap-5">
+    <form
+      onSubmit={handleContinue}
+      noValidate
+      className="card p-6 flex flex-col gap-5"
+    >
       <div className="flex items-center justify-between gap-3 border-b pb-3">
         <h2
           id={STEP_HEADING_ID}
           tabIndex={-1}
           className="text-lg font-bold"
-          style={{ color: 'var(--color-text-main)', outline: 'none' }}
+          style={{ color: "var(--color-text-main)", outline: "none" }}
         >
           1. Address
         </h2>
         <span
           className="text-xs px-2.5 py-0.5 font-medium"
           style={{
-            background: 'var(--color-primary-subtle)',
-            color: 'var(--color-primary)',
-            borderRadius: 'var(--radius)',
+            background: "var(--color-primary-subtle)",
+            color: "var(--color-primary)",
+            borderRadius: "var(--radius)",
           }}
         >
-          {isGuest ? 'Guest checkout' : 'Saved address'}
+          {isGuest ? "Guest checkout" : "Saved address"}
         </span>
       </div>
 
-      <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-        Fields marked with <span aria-hidden="true" style={{ color: 'var(--color-error)' }}>*</span> are required.
+      <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+        Fields marked with{" "}
+        <span aria-hidden="true" style={{ color: "var(--color-error)" }}>
+          *
+        </span>{" "}
+        are required.
       </p>
 
       {isGuest && (
@@ -844,7 +1038,9 @@ function StepAddress({
         address={shippingAddress}
         onChange={setShippingAddress}
         errors={shippingErrors}
-        onClearError={(field) => setShippingErrors((errors) => ({ ...errors, [field]: undefined }))}
+        onClearError={(field) =>
+          setShippingErrors((errors) => ({ ...errors, [field]: undefined }))
+        }
       />
 
       <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
@@ -852,9 +1048,11 @@ function StepAddress({
           type="checkbox"
           checked={billingSameAsShipping}
           onChange={(e) => setBillingSameAsShipping(e.target.checked)}
-          style={{ accentColor: 'var(--color-primary)' }}
+          style={{ accentColor: "var(--color-primary)" }}
         />
-        <span style={{ color: 'var(--color-text-main)' }}>Billing address is the same as shipping address</span>
+        <span style={{ color: "var(--color-text-main)" }}>
+          Billing address is the same as shipping address
+        </span>
       </label>
 
       {!billingSameAsShipping && (
@@ -864,7 +1062,9 @@ function StepAddress({
           address={billingAddress}
           onChange={setBillingAddress}
           errors={billingErrors}
-          onClearError={(field) => setBillingErrors((errors) => ({ ...errors, [field]: undefined }))}
+          onClearError={(field) =>
+            setBillingErrors((errors) => ({ ...errors, [field]: undefined }))
+          }
         />
       )}
 
@@ -900,7 +1100,8 @@ function StepShipping({
   onBack: () => void;
   onContinue: () => void;
 }) {
-  const canContinue = shippingLoad.status === 'ready' && selectedMethod !== null;
+  const canContinue =
+    shippingLoad.status === "ready" && selectedMethod !== null;
 
   return (
     <div className="card p-6 flex flex-col gap-6">
@@ -909,34 +1110,38 @@ function StepShipping({
           id={STEP_HEADING_ID}
           tabIndex={-1}
           className="text-lg font-bold"
-          style={{ color: 'var(--color-text-main)', outline: 'none' }}
+          style={{ color: "var(--color-text-main)", outline: "none" }}
         >
           2. Shipping Method
         </h2>
       </div>
 
       {/* Loading */}
-      {shippingLoad.status === 'loading' && (
+      {shippingLoad.status === "loading" && (
         <div className="flex flex-col gap-3" aria-busy="true">
-          <span className="sr-only" role="status">Loading shipping options…</span>
+          <span className="sr-only" role="status">
+            Loading shipping options…
+          </span>
           {[1, 2, 3].map((n) => (
-            <div key={n} className="skeleton" style={{ height: '68px' }} />
+            <div key={n} className="skeleton" style={{ height: "68px" }} />
           ))}
         </div>
       )}
 
       {/* Error (Logistics unreachable) */}
-      {shippingLoad.status === 'error' && (
+      {shippingLoad.status === "error" && (
         <div
           role="alert"
           className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm font-medium"
           style={{
-            background: 'var(--color-error-subtle)',
-            color: 'var(--color-error)',
-            borderRadius: 'var(--radius)',
+            background: "var(--color-error-subtle)",
+            color: "var(--color-error)",
+            borderRadius: "var(--radius)",
           }}
         >
-          <span>⚠ Shipping options are currently unavailable. Please try again.</span>
+          <span>
+            ⚠ Shipping options are currently unavailable. Please try again.
+          </span>
           <button type="button" onClick={onRetry} className="btn btn-secondary">
             Try again
           </button>
@@ -944,14 +1149,14 @@ function StepShipping({
       )}
 
       {/* No options */}
-      {shippingLoad.status === 'ready' && shippingLoad.methods.length === 0 && (
-        <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+      {shippingLoad.status === "ready" && shippingLoad.methods.length === 0 && (
+        <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
           No shipping options are available for your address.
         </p>
       )}
 
       {/* Shipping Options */}
-      {shippingLoad.status === 'ready' && shippingLoad.methods.length > 0 && (
+      {shippingLoad.status === "ready" && shippingLoad.methods.length > 0 && (
         <fieldset>
           <legend className="sr-only">Choose a shipping method</legend>
           <div className="flex flex-col gap-3">
@@ -962,9 +1167,13 @@ function StepShipping({
                   key={method.id}
                   className="flex items-center gap-4 p-4 cursor-pointer transition-colors"
                   style={{
-                    border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-frame)',
-                    borderRadius: 'var(--radius)',
-                    background: isSelected ? 'var(--color-primary-subtle)' : 'transparent',
+                    border: isSelected
+                      ? "2px solid var(--color-primary)"
+                      : "1px solid var(--color-frame)",
+                    borderRadius: "var(--radius)",
+                    background: isSelected
+                      ? "var(--color-primary-subtle)"
+                      : "transparent",
                   }}
                 >
                   <input
@@ -973,32 +1182,41 @@ function StepShipping({
                     value={method.id}
                     checked={isSelected}
                     onChange={() => setSelectedMethod(method)}
-                    style={{ accentColor: 'var(--color-primary)' }}
+                    style={{ accentColor: "var(--color-primary)" }}
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-main)' }}>
+                      <p
+                        className="text-sm font-semibold"
+                        style={{ color: "var(--color-text-main)" }}
+                      >
                         {method.label}
                       </p>
                       {method.carrier && (
                         <span
                           className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded"
                           style={{
-                            background: 'var(--color-surface-raised)',
-                            color: 'var(--color-text-muted)',
-                            border: '1px solid var(--color-frame)',
+                            background: "var(--color-surface-raised)",
+                            color: "var(--color-text-muted)",
+                            border: "1px solid var(--color-frame)",
                           }}
                         >
                           {method.carrier}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    <p
+                      className="text-xs"
+                      style={{ color: "var(--color-text-muted)" }}
+                    >
                       {method.description} ({method.estimatedDelivery})
                     </p>
                   </div>
-                  <span className="text-sm font-bold" style={{ color: 'var(--color-text-main)' }}>
-                    {method.price === 0 ? 'Free' : formatCurrency(method.price)}
+                  <span
+                    className="text-sm font-bold"
+                    style={{ color: "var(--color-text-main)" }}
+                  >
+                    {method.price === 0 ? "Free" : formatCurrency(method.price)}
                   </span>
                 </label>
               );
@@ -1012,12 +1230,15 @@ function StepShipping({
         className="p-4"
         aria-live="polite"
         style={{
-          background: 'var(--color-surface-raised)',
-          border: '1px solid var(--color-frame)',
-          borderRadius: 'var(--radius)',
+          background: "var(--color-surface-raised)",
+          border: "1px solid var(--color-frame)",
+          borderRadius: "var(--radius)",
         }}
       >
-        <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--color-text-main)' }}>
+        <h3
+          className="text-sm font-semibold mb-2"
+          style={{ color: "var(--color-text-main)" }}
+        >
           Order summary
         </h3>
         <OrderTotals
@@ -1035,7 +1256,12 @@ function StepShipping({
         <button type="button" onClick={onBack} className="btn btn-secondary">
           ← Back to Address
         </button>
-        <button type="button" onClick={onContinue} disabled={!canContinue} className="btn btn-primary">
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={!canContinue}
+          className="btn btn-primary"
+        >
           Continue to Review →
         </button>
       </div>
@@ -1077,7 +1303,9 @@ function StepReview({
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [cardErrors, setCardErrors] = useState<Partial<Record<keyof CreditCardDetails, string>>>({});
+  const [cardErrors, setCardErrors] = useState<
+    Partial<Record<keyof CreditCardDetails, string>>
+  >({});
 
   const handleClearCardError = (field: keyof CreditCardDetails) => {
     setCardErrors((prev) => {
@@ -1091,7 +1319,7 @@ function StepReview({
     if (isSubmitting) return;
 
     // Validate credit card if entering a new card (guest or logged-in choosing 'new')
-    if (selectedPaymentId === 'new') {
+    if (selectedPaymentId === "new") {
       const errors = validateCardDetails(newCard);
       if (Object.keys(errors).length > 0) {
         setCardErrors(errors);
@@ -1106,9 +1334,9 @@ function StepReview({
     } catch (error) {
       // Stay on this step; address, shipping and cart data are untouched (ui-spec §5)
       setOrderError(
-        error instanceof OrderError && error.kind === 'unavailable'
-          ? 'Order service is currently unavailable. Please try again later.'
-          : 'We could not place your order. Please try again.'
+        error instanceof OrderError && error.kind === "unavailable"
+          ? "Order service is currently unavailable. Please try again later."
+          : "We could not place your order. Please try again.",
       );
       setIsSubmitting(false);
     }
@@ -1124,11 +1352,14 @@ function StepReview({
             id={STEP_HEADING_ID}
             tabIndex={-1}
             className="text-lg font-bold mb-2"
-            style={{ color: 'var(--color-text-main)', outline: 'none' }}
+            style={{ color: "var(--color-text-main)", outline: "none" }}
           >
             3. Review &amp; Purchase
           </h2>
-          <h3 className="text-base font-bold" style={{ color: 'var(--color-text-main)' }}>
+          <h3
+            className="text-base font-bold"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Order Items ({summary.itemCount})
           </h3>
           <OrderItems items={summary.items} />
@@ -1138,22 +1369,36 @@ function StepReview({
         <div className="card p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <div className="flex justify-between items-center mb-2">
-              <h3 className="text-sm font-bold" style={{ color: 'var(--color-text-main)' }}>
+              <h3
+                className="text-sm font-bold"
+                style={{ color: "var(--color-text-main)" }}
+              >
                 Shipping Address
               </h3>
-              <button type="button" onClick={onEditAddress} className="text-xs font-semibold underline" style={{ color: 'var(--color-accent)' }}>
+              <button
+                type="button"
+                onClick={onEditAddress}
+                className="text-xs font-semibold underline"
+                style={{ color: "var(--color-accent)" }}
+              >
                 Edit<span className="sr-only"> addresses</span>
               </button>
             </div>
             <AddressBlock address={shippingAddress} />
 
-            <h3 className="text-sm font-bold mt-4 mb-2" style={{ color: 'var(--color-text-main)' }}>
+            <h3
+              className="text-sm font-bold mt-4 mb-2"
+              style={{ color: "var(--color-text-main)" }}
+            >
               Billing Address
             </h3>
             {billingAddress ? (
               <AddressBlock address={billingAddress} />
             ) : (
-              <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+              <p
+                className="text-sm"
+                style={{ color: "var(--color-text-muted)" }}
+              >
                 Same as shipping address
               </p>
             )}
@@ -1161,22 +1406,39 @@ function StepReview({
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <h3 className="text-sm font-bold" style={{ color: 'var(--color-text-main)' }}>
+              <h3
+                className="text-sm font-bold"
+                style={{ color: "var(--color-text-main)" }}
+              >
                 Shipping Method
               </h3>
-              <button type="button" onClick={onEditShipping} className="text-xs font-semibold underline" style={{ color: 'var(--color-accent)' }}>
+              <button
+                type="button"
+                onClick={onEditShipping}
+                className="text-xs font-semibold underline"
+                style={{ color: "var(--color-accent)" }}
+              >
                 Edit<span className="sr-only"> shipping method</span>
               </button>
             </div>
-            <p className="text-sm font-medium" style={{ color: 'var(--color-text-main)' }}>
+            <p
+              className="text-sm font-medium"
+              style={{ color: "var(--color-text-main)" }}
+            >
               {shippingMethod.label}
-              {shippingMethod.carrier ? ` (${shippingMethod.carrier})` : ''}
+              {shippingMethod.carrier ? ` (${shippingMethod.carrier})` : ""}
             </p>
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
               {shippingMethod.description}
             </p>
-            <p className="text-xs font-semibold mt-1" style={{ color: 'var(--color-text-main)' }}>
-              Fee: {shippingMethod.price === 0 ? 'Free' : formatCurrency(shippingMethod.price)}
+            <p
+              className="text-xs font-semibold mt-1"
+              style={{ color: "var(--color-text-main)" }}
+            >
+              Fee:{" "}
+              {shippingMethod.price === 0
+                ? "Free"
+                : formatCurrency(shippingMethod.price)}
             </p>
           </div>
         </div>
@@ -1201,7 +1463,10 @@ function StepReview({
       <aside className="checkout-sidebar flex flex-col gap-6">
         {/* 4. Order Summary & Purchase Card */}
         <div className="card p-6 flex flex-col gap-5">
-          <h3 className="text-base font-bold" style={{ color: 'var(--color-text-main)' }}>
+          <h3
+            className="text-base font-bold"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Order Summary
           </h3>
           <OrderTotals
@@ -1214,15 +1479,18 @@ function StepReview({
           />
 
           {/* Terms and Conditions + Buy now directly beneath Total Amount */}
-          <div className="pt-4 border-t flex flex-col gap-4" style={{ borderColor: 'var(--color-frame)' }}>
+          <div
+            className="pt-4 border-t flex flex-col gap-4"
+            style={{ borderColor: "var(--color-frame)" }}
+          >
             <div role="alert">
               {orderError && (
                 <p
                   className="p-4 text-sm font-medium"
                   style={{
-                    background: 'var(--color-error-subtle)',
-                    color: 'var(--color-error)',
-                    borderRadius: 'var(--radius)',
+                    background: "var(--color-error-subtle)",
+                    color: "var(--color-error)",
+                    borderRadius: "var(--radius)",
                   }}
                 >
                   ⚠ {orderError}
@@ -1237,21 +1505,32 @@ function StepReview({
                 disabled={isSubmitting}
                 className="btn btn-primary w-full py-3 text-base font-bold"
               >
-                {isSubmitting ? 'Placing order…' : 'Buy now'}
+                {isSubmitting ? "Placing order…" : "Buy now"}
               </button>
             </div>
 
-            <p className="text-xs text-center leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-              By placing your order, you agree to our{' '}
-              <Link href={ROUTES.terms} target="_blank" className="underline font-medium hover:text-primary">
-                Terms &amp; Conditions<span className="sr-only"> (opens in a new tab)</span>
-              </Link>{' '}
+            <p
+              className="text-xs text-center leading-relaxed"
+              style={{ color: "var(--color-text-muted)" }}
+            >
+              By placing your order, you agree to our{" "}
+              <Link
+                href={ROUTES.terms}
+                target="_blank"
+                className="underline font-medium hover:text-primary"
+              >
+                Terms &amp; Conditions
+                <span className="sr-only"> (opens in a new tab)</span>
+              </Link>{" "}
               and the withdrawal policy.
             </p>
 
             <div
               className="flex flex-col items-center gap-2 pt-3 border-t text-xs text-center"
-              style={{ borderColor: 'var(--color-frame)', color: 'var(--color-text-muted)' }}
+              style={{
+                borderColor: "var(--color-frame)",
+                color: "var(--color-text-muted)",
+              }}
             >
               <span className="flex items-center gap-1.5 font-medium">
                 🔒 Guaranteed safe &amp; secure checkout
@@ -1271,21 +1550,28 @@ function StepReview({
 // ---------------------------------------------------------------------------
 // Sub-component: Step 4 — Confirmation
 // ---------------------------------------------------------------------------
-function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmation; isGuest: boolean }) {
+function StepConfirmation({
+  confirmation,
+  isGuest,
+}: {
+  confirmation: Confirmation;
+  isGuest: boolean;
+}) {
   const { order } = confirmation;
-  const paymentMethodLabel = confirmation.paymentMethod || order.paymentMethod || 'Credit Card';
+  const paymentMethodLabel =
+    confirmation.paymentMethod || order.paymentMethod || "Credit Card";
   const detectedBrand = /visa/i.test(paymentMethodLabel)
-    ? 'Visa'
+    ? "Visa"
     : /mastercard/i.test(paymentMethodLabel)
-      ? 'Mastercard'
+      ? "Mastercard"
       : /american express|amex/i.test(paymentMethodLabel)
-        ? 'American Express'
+        ? "American Express"
         : /maestro/i.test(paymentMethodLabel)
-          ? 'Maestro'
+          ? "Maestro"
           : /discover/i.test(paymentMethodLabel)
-            ? 'Discover'
+            ? "Discover"
             : /diners/i.test(paymentMethodLabel)
-              ? 'Diners Club'
+              ? "Diners Club"
               : undefined;
 
   return (
@@ -1295,9 +1581,9 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
           aria-hidden="true"
           className="w-14 h-14 flex items-center justify-center text-2xl font-bold"
           style={{
-            borderRadius: 'var(--radius)',
-            background: 'var(--color-success-subtle)',
-            color: 'var(--color-success)',
+            borderRadius: "var(--radius)",
+            background: "var(--color-success-subtle)",
+            color: "var(--color-success)",
           }}
         >
           ✓
@@ -1307,27 +1593,34 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
             id={STEP_HEADING_ID}
             tabIndex={-1}
             className="text-xl font-bold mb-1"
-            style={{ color: 'var(--color-text-main)', outline: 'none' }}
+            style={{ color: "var(--color-text-main)", outline: "none" }}
           >
             Thank you for your order!
           </h2>
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            We have received your order. A confirmation will be sent to {confirmation.email}.
+          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
+            We have received your order. A confirmation will be sent to{" "}
+            {confirmation.email}.
           </p>
         </div>
 
         <div
           className="p-4 text-sm w-full max-w-sm"
           style={{
-            background: 'var(--color-surface-raised)',
-            border: '1px solid var(--color-frame)',
-            borderRadius: 'var(--radius)',
+            background: "var(--color-surface-raised)",
+            border: "1px solid var(--color-frame)",
+            borderRadius: "var(--radius)",
           }}
         >
-          <span className="text-xs uppercase tracking-wider font-semibold block mb-1" style={{ color: 'var(--color-text-muted)' }}>
+          <span
+            className="text-xs uppercase tracking-wider font-semibold block mb-1"
+            style={{ color: "var(--color-text-muted)" }}
+          >
             Order Number
           </span>
-          <strong className="text-xl font-bold" style={{ color: 'var(--color-primary)' }}>
+          <strong
+            className="text-xl font-bold"
+            style={{ color: "var(--color-primary)" }}
+          >
             {order.orderId}
           </strong>
         </div>
@@ -1335,7 +1628,10 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
 
       {/* Final order summary */}
       <div className="card p-6 flex flex-col gap-4">
-        <h3 className="text-base font-bold" style={{ color: 'var(--color-text-main)' }}>
+        <h3
+          className="text-base font-bold"
+          style={{ color: "var(--color-text-main)" }}
+        >
           Order Summary
         </h3>
         <OrderItems items={order.cartItems} />
@@ -1352,24 +1648,36 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
 
       <div className="card p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--color-text-main)' }}>
+          <h3
+            className="text-sm font-bold mb-2"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Shipping Address
           </h3>
           <AddressBlock address={order.shippingAddress} />
         </div>
         <div>
-          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--color-text-main)' }}>
+          <h3
+            className="text-sm font-bold mb-2"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Shipping Method
           </h3>
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
             {order.shippingMethod}
           </p>
 
-          <h3 className="text-sm font-bold mt-4 mb-2" style={{ color: 'var(--color-text-main)' }}>
+          <h3
+            className="text-sm font-bold mt-4 mb-2"
+            style={{ color: "var(--color-text-main)" }}
+          >
             Payment
           </h3>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium" style={{ color: 'var(--color-text-main)' }}>
+            <span
+              className="text-sm font-medium"
+              style={{ color: "var(--color-text-main)" }}
+            >
               {paymentMethodLabel}
             </span>
             <CreditCardIcons size="sm" brand={detectedBrand} />
@@ -1378,7 +1686,10 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
       </div>
 
       <div className="flex flex-col sm:flex-row justify-center gap-3">
-        <Link href={ROUTES.home} className={isGuest ? 'btn btn-primary' : 'btn btn-secondary'}>
+        <Link
+          href={ROUTES.home}
+          className={isGuest ? "btn btn-primary" : "btn btn-secondary"}
+        >
           Continue shopping
         </Link>
         {!isGuest && (
@@ -1389,8 +1700,11 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
       </div>
 
       {isGuest && (
-        <p className="text-xs text-center" style={{ color: 'var(--color-text-muted)' }}>
-          Want to track future orders effortlessly?{' '}
+        <p
+          className="text-xs text-center"
+          style={{ color: "var(--color-text-muted)" }}
+        >
+          Want to track future orders effortlessly?{" "}
           <Link href={ROUTES.register} className="underline font-medium">
             Create an account
           </Link>
@@ -1405,11 +1719,11 @@ function StepConfirmation({ confirmation, isGuest }: { confirmation: Confirmatio
 // ---------------------------------------------------------------------------
 // Guests start with an address form pre-filled with the inferred default country (ui-spec §3.5 Step 1)
 const createEmptyAddress = (country: string = DEFAULT_COUNTRY): Address => ({
-  fullName: '',
-  street: '',
-  houseNumber: '',
-  postcode: '',
-  city: '',
+  fullName: "",
+  street: "",
+  houseNumber: "",
+  postcode: "",
+  city: "",
   country,
 });
 
@@ -1428,34 +1742,43 @@ export default function CheckoutPage() {
   const showGate = isLoggedIn === false && !continuedAsGuest;
 
   // Address form state: starts empty until a saved CRM address is loaded
-  const [shippingAddress, setShippingAddress] = useState<Address>(EMPTY_ADDRESS);
+  const [shippingAddress, setShippingAddress] =
+    useState<Address>(EMPTY_ADDRESS);
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
   const [billingAddress, setBillingAddress] = useState<Address>(EMPTY_ADDRESS);
-  const [guestEmail, setGuestEmail] = useState('');
+  const [guestEmail, setGuestEmail] = useState("");
 
   // Shipping options (Logistics) and the customer's selection
-  const [shippingLoad, setShippingLoad] = useState<ShippingLoad>({ status: 'loading' });
-  const [selectedShipping, setSelectedShipping] = useState<ShippingMethod | null>(null);
+  const [shippingLoad, setShippingLoad] = useState<ShippingLoad>({
+    status: "loading",
+  });
+  const [selectedShipping, setSelectedShipping] =
+    useState<ShippingMethod | null>(null);
 
   // Cart items and totals, including the selected shipping cost and the applied discount code
   const summary = useCartSummary(selectedShipping?.price ?? 0);
 
   // Payment method selection and credit card details
-  const [selectedPaymentId, setSelectedPaymentId] = useState<string>('pm-1');
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string>("pm-1");
   const [newCard, setNewCard] = useState<CreditCardDetails>({
-    cardholderName: '',
-    cardNumber: '4242 4242 4242 4242',
-    expiryDate: '12/28',
-    cvv: '123',
+    cardholderName: "",
+    cardNumber: "4242 4242 4242 4242",
+    expiryDate: "12/28",
+    cvv: "123",
     saveForFuture: false,
   });
 
   // Name on card automatically takes the name of the shipping address
-  const [prevShippingName, setPrevShippingName] = useState(shippingAddress.fullName);
+  const [prevShippingName, setPrevShippingName] = useState(
+    shippingAddress.fullName,
+  );
   if (prevShippingName !== shippingAddress.fullName) {
     setPrevShippingName(shippingAddress.fullName);
     if (newCard.cardholderName !== shippingAddress.fullName) {
-      setNewCard((prev) => ({ ...prev, cardholderName: shippingAddress.fullName }));
+      setNewCard((prev) => ({
+        ...prev,
+        cardholderName: shippingAddress.fullName,
+      }));
     }
   }
 
@@ -1463,9 +1786,9 @@ export default function CheckoutPage() {
   if (prevIsLoggedIn !== isLoggedIn) {
     setPrevIsLoggedIn(isLoggedIn);
     if (isLoggedIn === false) {
-      setSelectedPaymentId('new');
+      setSelectedPaymentId("new");
     } else if (isLoggedIn === true) {
-      setSelectedPaymentId('pm-1');
+      setSelectedPaymentId("pm-1");
     }
   }
 
@@ -1485,8 +1808,12 @@ export default function CheckoutPage() {
   useEffect(() => {
     queueMicrotask(() => {
       const defaultCountry = inferCountryFromBrowser();
-      setShippingAddress((prev) => (prev.country ? prev : { ...prev, country: defaultCountry }));
-      setBillingAddress((prev) => (prev.country ? prev : { ...prev, country: defaultCountry }));
+      setShippingAddress((prev) =>
+        prev.country ? prev : { ...prev, country: defaultCountry },
+      );
+      setBillingAddress((prev) =>
+        prev.country ? prev : { ...prev, country: defaultCountry },
+      );
     });
   }, []);
 
@@ -1495,26 +1822,26 @@ export default function CheckoutPage() {
     setShippingAddress(createEmptyAddress(defaultCountry));
     setBillingAddress(createEmptyAddress(defaultCountry));
     setBillingSameAsShipping(true);
-    setGuestEmail('');
-    setSelectedPaymentId('new');
+    setGuestEmail("");
+    setSelectedPaymentId("new");
     setStep(1);
     setContinuedAsGuest(true);
   };
 
   const loadShippingMethods = (country?: string, postcode?: string) => {
-    setShippingLoad({ status: 'loading' });
+    setShippingLoad({ status: "loading" });
     fetchShippingMethods({ country, postcode })
       .then((methods) => {
-        setShippingLoad({ status: 'ready', methods });
+        setShippingLoad({ status: "ready", methods });
         // Pre-select the first option, as long as the customer has not chosen one yet
         setSelectedShipping((current) => current ?? methods[0] ?? null);
       })
-      .catch(() => setShippingLoad({ status: 'error' }));
+      .catch(() => setShippingLoad({ status: "error" }));
   };
 
   const goToShipping = () => {
     setStep(2);
-    if (shippingLoad.status !== 'ready') {
+    if (shippingLoad.status !== "ready") {
       loadShippingMethods(shippingAddress.country, shippingAddress.postcode);
     }
   };
@@ -1523,18 +1850,24 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async () => {
     if (!summary || !selectedShipping) return;
 
-    let paymentMethodLabel = 'Credit Card';
-    if (!isGuestMode && selectedPaymentId !== 'new') {
-      const saved = mockSavedPaymentMethods.find((m) => m.id === selectedPaymentId);
-      paymentMethodLabel = saved ? `${saved.brand} ending in •••• ${saved.last4}` : 'Credit Card';
+    let paymentMethodLabel = "Credit Card";
+    if (!isGuestMode && selectedPaymentId !== "new") {
+      const saved = mockSavedPaymentMethods.find(
+        (m) => m.id === selectedPaymentId,
+      );
+      paymentMethodLabel = saved
+        ? `${saved.brand} ending in •••• ${saved.last4}`
+        : "Credit Card";
     } else {
       const brand = detectCardBrand(newCard.cardNumber);
-      const digits = newCard.cardNumber.replace(/\D/g, '');
-      const last4 = digits.slice(-4) || '••••';
-      paymentMethodLabel = `${brand === 'generic' ? 'Card' : brand} ending in •••• ${last4}`;
+      const digits = newCard.cardNumber.replace(/\D/g, "");
+      const last4 = digits.slice(-4) || "••••";
+      paymentMethodLabel = `${brand === "generic" ? "Card" : brand} ending in •••• ${last4}`;
     }
 
-    const shippingMethodCode = selectedShipping.code || (selectedShipping.id === 'express-delivery' ? 'EXPRESS' : 'STANDARD');
+    const shippingMethodCode =
+      selectedShipping.code ||
+      (selectedShipping.id === "express-delivery" ? "EXPRESS" : "STANDARD");
 
     const order = await placeOrder({
       customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
@@ -1548,17 +1881,23 @@ export default function CheckoutPage() {
       subtotal: summary.subtotal,
       discountAmount: summary.discountAmount,
       totalAmount: summary.total,
-      currency: 'EUR',
+      currency: "EUR",
     });
 
-    const appliedCode = summary.discount?.valid ? summary.discountCode : summary.discountAmount > 0 ? summary.discountCode : null;
-    const isPromotion = summary.discount?.appliedBy === 'promotion';
+    const appliedCode = summary.discount?.valid
+      ? summary.discountCode
+      : summary.discountAmount > 0
+        ? summary.discountCode
+        : null;
+    const isPromotion = summary.discount?.appliedBy === "promotion";
     const eventDiscountCode = isPromotion ? null : appliedCode;
 
     setConfirmation({
       order,
       email: isGuestMode ? guestEmail.trim() : mockLoggedInCustomer.email,
-      discountCode: isPromotion ? (summary.discount?.promotion?.name || 'Promotion') : appliedCode,
+      discountCode: isPromotion
+        ? summary.discount?.promotion?.name || "Promotion"
+        : appliedCode,
       shippingCost: summary.shippingCost,
       vatAmount: summary.vatAmount,
       paymentMethod: paymentMethodLabel,
@@ -1571,10 +1910,12 @@ export default function CheckoutPage() {
       guestEmail: isGuestMode ? guestEmail.trim() : null,
       items: summary.items,
       total: summary.total,
-      currency: 'EUR',
+      currency: "EUR",
       discountCode: eventDiscountCode,
       attributionToken: getAttributionToken(),
-    }).catch((err) => console.warn('Failed to notify Marketing of order placed:', err));
+    }).catch((err) =>
+      console.warn("Failed to notify Marketing of order placed:", err),
+    );
   };
 
   // The cart is emptied and attribution token is consumed once the confirmation is on screen (ui-spec §3.5 Step 4)
@@ -1589,8 +1930,13 @@ export default function CheckoutPage() {
   const isCartEmpty = summary !== null && summary.items.length === 0;
 
   return (
-    <div className={`mx-auto px-4 py-8 ${currentStep === 3 ? 'max-w-screen-xl' : 'max-w-3xl'}`}>
-      <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--color-text-main)' }}>
+    <div
+      className={`mx-auto px-4 py-8 ${currentStep === 3 ? "max-w-screen-xl" : "max-w-3xl"}`}
+    >
+      <h1
+        className="text-2xl font-bold mb-6"
+        style={{ color: "var(--color-text-main)" }}
+      >
         Checkout
       </h1>
 
@@ -1601,13 +1947,15 @@ export default function CheckoutPage() {
         </>
       ) : isLoading ? (
         <div className="flex flex-col gap-4" aria-busy="true">
-          <span className="sr-only" role="status">Loading checkout…</span>
-          <div className="skeleton" style={{ height: '28px' }} />
-          <div className="skeleton" style={{ height: '320px' }} />
+          <span className="sr-only" role="status">
+            Loading checkout…
+          </span>
+          <div className="skeleton" style={{ height: "28px" }} />
+          <div className="skeleton" style={{ height: "320px" }} />
         </div>
       ) : isCartEmpty ? (
         <div className="card flex flex-col items-center gap-4 p-8 text-center">
-          <p className="text-lg" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-lg" style={{ color: "var(--color-text-muted)" }}>
             Your cart is empty. Add a product before you check out.
           </p>
           <Link href={ROUTES.home} className="btn btn-primary">

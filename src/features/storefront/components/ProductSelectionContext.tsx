@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ProductSelectionContext — the customer's variation choices on the product
@@ -10,8 +10,8 @@
  * choice so picking the same option again still brings its photo back.
  */
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { Product } from '@/features/storefront/types/product';
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { Product } from "@/features/storefront/types/product";
 
 interface ProductSelection {
   /** Chosen option per variation label, e.g. { Colour: 'Navy', Size: 'M' } */
@@ -22,18 +22,28 @@ interface ProductSelection {
 
 const SelectionContext = createContext<ProductSelection | null>(null);
 
-export function ProductSelectionProvider({ product, children }: { product: Product; children: ReactNode }) {
+export function ProductSelectionProvider({
+  product,
+  children,
+}: {
+  product: Product;
+  children: ReactNode;
+}) {
   const [selections, setSelections] = useState<Record<string, string>>({});
-  const [imageRequest, setImageRequest] = useState<ProductSelection['imageRequest']>(null);
+  const [imageRequest, setImageRequest] =
+    useState<ProductSelection["imageRequest"]>(null);
 
   const select = (label: string, option: string) => {
     setSelections((current) => ({ ...current, [label]: option }));
-    const src = product.variations?.find((group) => group.label === label)?.images?.[option];
+    const src = product.variations?.find((group) => group.label === label)
+      ?.images?.[option];
     if (src) setImageRequest({ src, id: Date.now() });
   };
 
   return (
-    <SelectionContext.Provider value={{ selections, select, imageRequest }}>{children}</SelectionContext.Provider>
+    <SelectionContext.Provider value={{ selections, select, imageRequest }}>
+      {children}
+    </SelectionContext.Provider>
   );
 }
 

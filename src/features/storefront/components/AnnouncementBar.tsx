@@ -10,15 +10,37 @@
  * Styles: .announce in globals.css.
  */
 
-import Link from 'next/link';
-import { showcaseSans } from '@/features/storefront/utils/fonts';
-import type { AnnouncementLink, AnnouncementPromo, ShippingNotice } from '@/features/storefront/types/announcement';
+import Link from "next/link";
+import { showcaseSans } from "@/features/storefront/utils/fonts";
+import type {
+  AnnouncementLink,
+  AnnouncementPromo,
+  ShippingNotice,
+} from "@/features/storefront/types/announcement";
 
 function TruckIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-      <path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      <circle cx="6.5" cy="17" r="1.8" stroke="currentColor" strokeWidth="1.5" />
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="6.5"
+        cy="17"
+        r="1.8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
       <circle cx="17" cy="17" r="1.8" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -36,13 +58,18 @@ export default function AnnouncementBar({
   if (!promo && links.length === 0 && !shipping) return null;
 
   return (
-    <aside aria-label="Announcements" className={`announce ${showcaseSans.className}`}>
+    <aside
+      aria-label="Announcements"
+      className={`announce ${showcaseSans.className}`}
+    >
       <div className="announce__inner max-w-screen-xl mx-auto">
         <ul className="announce__links">
           {links.map((link) =>
             link.href ? (
               <li key={link.label}>
-                <Link href={link.href} className="announce__link">{link.label}</Link>
+                <Link href={link.href} className="announce__link">
+                  {link.label}
+                </Link>
               </li>
             ) : null,
           )}
@@ -62,7 +89,10 @@ export default function AnnouncementBar({
         <div className="announce__shipping">
           {shipping &&
             (shipping.href ? (
-              <Link href={shipping.href} className="announce__link announce__ship">
+              <Link
+                href={shipping.href}
+                className="announce__link announce__ship"
+              >
                 <TruckIcon />
                 {shipping.label}
               </Link>

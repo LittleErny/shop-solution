@@ -6,19 +6,19 @@ contract that is already listed in `docs/ui-spec.md` §4.
 
 ## Where things live
 
-| What | File | Stands for |
-|---|---|---|
-| Products and categories | `src/data/products/mockProducts.ts` | Marketplace `GET /products`, `GET /products/{productId}` |
-| Homepage banners | `src/data/banners/mockBanners.ts` | Marketing `banners[]` |
-| Discount code rules | `src/data/discounts/mockDiscountCodes.ts` | Rules owned by Marketing |
-| Saved addresses, shipping methods | `src/data/checkout/mockCheckoutData.ts` | CRM profile, Logistics `shippingInfo` |
-| Homepage categories, incl. simulated call | `src/data/categories/catalogueCategories.ts` | Marketplace categories (derived from the mock catalogue) |
-| Circular category selector preview names (development only) | `src/data/categories/shortcutPreview.ts` | Nothing yet: fills the ten-item row until Marketplace provides real categories |
-| Related products (preview only, incl. simulated call) | `src/data/recommendations/mockRecommendations.ts` | Search & Recommendations `GET /api/v1/recommendations/similar` |
-| Simulated module calls | `src/lib/mock-api.ts` | Marketing discount validation, Logistics shipping options, Accounting order creation |
-| Cart state | `src/lib/cart-store.ts` | Cart (browser `localStorage`, key `storefront.cart`) |
-| Login state | `src/lib/mock-session.ts` | Admin & Identity `isAuthenticated` (browser `sessionStorage`) |
-| VAT rate and price formatting | `src/lib/pricing.ts` | Accounting `vatRate` |
+| What                                                        | File                                              | Stands for                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Products and categories                                     | `src/data/products/mockProducts.ts`               | Marketplace `GET /products`, `GET /products/{productId}`                             |
+| Homepage banners                                            | `src/data/banners/mockBanners.ts`                 | Marketing `banners[]`                                                                |
+| Discount code rules                                         | `src/data/discounts/mockDiscountCodes.ts`         | Rules owned by Marketing                                                             |
+| Saved addresses, shipping methods                           | `src/data/checkout/mockCheckoutData.ts`           | CRM profile, Logistics `shippingInfo`                                                |
+| Homepage categories, incl. simulated call                   | `src/data/categories/catalogueCategories.ts`      | Marketplace categories (derived from the mock catalogue)                             |
+| Circular category selector preview names (development only) | `src/data/categories/shortcutPreview.ts`          | Nothing yet: fills the ten-item row until Marketplace provides real categories       |
+| Related products (preview only, incl. simulated call)       | `src/data/recommendations/mockRecommendations.ts` | Search & Recommendations `GET /api/v1/recommendations/similar`                       |
+| Simulated module calls                                      | `src/lib/mock-api.ts`                             | Marketing discount validation, Logistics shipping options, Accounting order creation |
+| Cart state                                                  | `src/lib/cart-store.ts`                           | Cart (browser `localStorage`, key `storefront.cart`)                                 |
+| Login state                                                 | `src/lib/mock-session.ts`                         | Admin & Identity `isAuthenticated` (browser `sessionStorage`)                        |
+| VAT rate and price formatting                               | `src/lib/pricing.ts`                              | Accounting `vatRate`                                                                 |
 
 Product images are local files in `public/assets/images/products/` (photos from Unsplash).
 
@@ -39,38 +39,38 @@ Product images are local files in `public/assets/images/products/` (photos from 
 A code only applies after it has been entered and submitted, in the cart or in
 checkout Step 3. The applied code is shared between both pages.
 
-| Code | Result |
-|---|---|
-| `WELCOME10` | €10.00 off |
-| `SPRING20` | 20% off the subtotal |
-| `FREESHIP` | Deducts the cost of the selected shipping method |
-| `MIN150` | €15.00 off for a subtotal of €150 or more, otherwise `min_order_not_reached` |
-| `EXPIRED5` | `code_expired` |
-| `INACTIVE` | `code_inactive` |
-| `COMINGSOON` | `code_not_started` |
-| anything else | `code_not_found` |
+| Code          | Result                                                                       |
+| ------------- | ---------------------------------------------------------------------------- |
+| `WELCOME10`   | €10.00 off                                                                   |
+| `SPRING20`    | 20% off the subtotal                                                         |
+| `FREESHIP`    | Deducts the cost of the selected shipping method                             |
+| `MIN150`      | €15.00 off for a subtotal of €150 or more, otherwise `min_order_not_reached` |
+| `EXPIRED5`    | `code_expired`                                                               |
+| `INACTIVE`    | `code_inactive`                                                              |
+| `COMINGSOON`  | `code_not_started`                                                           |
+| anything else | `code_not_found`                                                             |
 
 ## Forcing loading, empty and error states
 
 Add `?simulate=<scenario>` to the page URL. The parameter is read when the
 simulated call is made, so it must be present on the page where the call happens.
 
-| URL | State shown |
-|---|---|
-| `/products?simulate=empty` | Catalogue: "No products available at the moment." |
-| `/products?simulate=error` | Catalogue: "Could not load products. Please try again later." |
-| `/cart?simulate=discount-error` | Discount code: "Could not validate discount code. Please try again." |
-| `/checkout?simulate=discount-error` | Same, in checkout Step 3 |
-| `/checkout?simulate=shipping-error` | Step 2: shipping options unavailable, with "Try again" |
-| `/checkout?simulate=shipping-empty` | Step 2: no shipping options |
-| `/checkout?simulate=order-error` | Step 3: "We could not place your order. Please try again." |
-| `/checkout?simulate=order-unavailable` | Step 3: "Order service is currently unavailable. Please try again later." |
-| `/?simulate=categories-loading` | Circular category selector: skeleton circles (stays loading) |
-| `/?simulate=categories-empty` | Circular category selector: no real categories (development previews still show) |
-| `/?simulate=categories-error` | Circular category selector: "Couldn’t load categories." — "Try again" then loads them |
-| `/products/P-1?simulate=related-loading` | Related Products: loading skeleton (stays loading) |
-| `/products/P-1?simulate=related-empty` | Related Products: "No related products are available for this item yet." |
-| `/products/P-1?simulate=related-error` | Related Products: "Related products could not be loaded right now." with "Try again" |
+| URL                                      | State shown                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `/products?simulate=empty`               | Catalogue: "No products available at the moment."                                     |
+| `/products?simulate=error`               | Catalogue: "Could not load products. Please try again later."                         |
+| `/cart?simulate=discount-error`          | Discount code: "Could not validate discount code. Please try again."                  |
+| `/checkout?simulate=discount-error`      | Same, in checkout Step 3                                                              |
+| `/checkout?simulate=shipping-error`      | Step 2: shipping options unavailable, with "Try again"                                |
+| `/checkout?simulate=shipping-empty`      | Step 2: no shipping options                                                           |
+| `/checkout?simulate=order-error`         | Step 3: "We could not place your order. Please try again."                            |
+| `/checkout?simulate=order-unavailable`   | Step 3: "Order service is currently unavailable. Please try again later."             |
+| `/?simulate=categories-loading`          | Circular category selector: skeleton circles (stays loading)                          |
+| `/?simulate=categories-empty`            | Circular category selector: no real categories (development previews still show)      |
+| `/?simulate=categories-error`            | Circular category selector: "Couldn’t load categories." — "Try again" then loads them |
+| `/products/P-1?simulate=related-loading` | Related Products: loading skeleton (stays loading)                                    |
+| `/products/P-1?simulate=related-empty`   | Related Products: "No related products are available for this item yet."              |
+| `/products/P-1?simulate=related-error`   | Related Products: "Related products could not be loaded right now." with "Try again"  |
 
 ## Homepage categories
 

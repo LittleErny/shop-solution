@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * QuantityControl — ui-spec §3.3 / §6
@@ -8,8 +8,8 @@
  * the last valid value.
  */
 
-import { useState } from 'react';
-import { MAX_QUANTITY } from '@/features/storefront/utils/cart-store';
+import { useState } from "react";
+import { MAX_QUANTITY } from "@/features/storefront/utils/cart-store";
 
 export default function QuantityControl({
   value,
@@ -58,7 +58,11 @@ export default function QuantityControl({
   return (
     <div
       className="inline-flex items-center"
-      style={{ border: '1px solid var(--color-frame)', borderRadius: 'var(--radius)', background: 'var(--color-canvas)' }}
+      style={{
+        border: "1px solid var(--color-frame)",
+        borderRadius: "var(--radius)",
+        background: "var(--color-canvas)",
+      }}
     >
       <button
         type="button"
@@ -72,7 +76,10 @@ export default function QuantityControl({
         onKeyDown={onDecreaseKeyDown}
         onFocus={onDecreaseFocus}
         className="qty-btn"
-        style={{ borderTopLeftRadius: 'var(--radius)', borderBottomLeftRadius: 'var(--radius)' }}
+        style={{
+          borderTopLeftRadius: "var(--radius)",
+          borderBottomLeftRadius: "var(--radius)",
+        }}
       >
         −
       </button>
@@ -85,16 +92,16 @@ export default function QuantityControl({
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commitDraft}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') {
+          if (event.key === "Enter") {
             event.preventDefault();
             commitDraft();
           }
         }}
         className="w-12 py-2 text-sm text-center"
         style={{
-          borderLeft: '1px solid var(--color-frame)',
-          borderRight: '1px solid var(--color-frame)',
-          color: 'var(--color-text-main)',
+          borderLeft: "1px solid var(--color-frame)",
+          borderRight: "1px solid var(--color-frame)",
+          color: "var(--color-text-main)",
         }}
       />
       <button
@@ -109,7 +116,10 @@ export default function QuantityControl({
         onKeyDown={onIncreaseKeyDown}
         onFocus={onIncreaseFocus}
         className="qty-btn"
-        style={{ borderTopRightRadius: 'var(--radius)', borderBottomRightRadius: 'var(--radius)' }}
+        style={{
+          borderTopRightRadius: "var(--radius)",
+          borderBottomRightRadius: "var(--radius)",
+        }}
       >
         +
       </button>

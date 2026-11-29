@@ -9,10 +9,14 @@
  *     ui-spec §7 / MODULE.md (#1a4273).
  */
 
-import { Inter } from 'next/font/google';
+import { Inter } from "next/font/google";
 
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
-export default function ProductLayout({ children }: { children: React.ReactNode }) {
+export default function ProductLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return <div className={`theme-product ${inter.className}`}>{children}</div>;
 }

@@ -21,6 +21,5 @@ export interface CategorySummary {
 }
 
 export type CategoriesResult =
-  | { status: 'ok'; categories: CategorySummary[] }
-  | { status: 'error'; message: string };
-
+  | { status: "ok"; categories: CategorySummary[] }
+  | { status: "error"; message: string };

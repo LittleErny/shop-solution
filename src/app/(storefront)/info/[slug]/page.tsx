@@ -6,14 +6,14 @@
  * Content has not been provided yet; replace the message per page when it is.
  */
 
-import type { Metadata } from 'next';
-import PlaceholderPage from '@/features/storefront/components/PlaceholderPage';
+import type { Metadata } from "next";
+import PlaceholderPage from "@/features/storefront/components/PlaceholderPage";
 
 const PAGES: Record<string, string> = {
-  about: 'About',
-  terms: 'Terms & Conditions',
-  privacy: 'Privacy Policy',
-  contact: 'Contact',
+  about: "About",
+  terms: "Terms & Conditions",
+  privacy: "Privacy Policy",
+  contact: "Contact",
 };
 
 // Only the pages above exist; anything else is a 404.
@@ -27,7 +27,7 @@ export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await props.params;
-  return { title: `${PAGES[slug] ?? 'Information'} — ERP Storefront` };
+  return { title: `${PAGES[slug] ?? "Information"} — ERP Storefront` };
 }
 
 export default async function InfoPage(props: {

@@ -5,7 +5,7 @@
  * If the user/browser is offline, no lookup is performed and no suggestions are shown.
  */
 
-import { REGION_TO_COUNTRY } from './countries';
+import { REGION_TO_COUNTRY } from "./countries";
 
 export interface AddressSuggestion {
   id: string;
@@ -21,7 +21,10 @@ export interface AddressSuggestion {
  * Checks whether the browser is currently online.
  */
 export function isOnline(): boolean {
-  if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.onLine === "boolean"
+  ) {
     return navigator.onLine;
   }
   return true;
@@ -33,7 +36,7 @@ export function isOnline(): boolean {
  */
 export async function lookupAddressOnline(
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<AddressSuggestion[]> {
   // If offline, do not perform any lookup
   if (!isOnline()) {
@@ -44,14 +47,14 @@ export async function lookupAddressOnline(
   if (trimmed.length < 3) return [];
 
   try {
-    const url = new URL('https://photon.komoot.io/api/');
-    url.searchParams.set('q', trimmed);
-    url.searchParams.set('limit', '5');
+    const url = new URL("https://photon.komoot.io/api/");
+    url.searchParams.set("q", trimmed);
+    url.searchParams.set("limit", "5");
 
     const res = await fetch(url.toString(), {
       signal,
       headers: {
-        Accept: 'application/json',
+        Accept: "application/json",
       },
     });
 
@@ -68,14 +71,14 @@ export async function lookupAddressOnline(
 
     for (const feature of data.features) {
       const p = feature.properties || {};
-      const street = p.street || p.name || '';
+      const street = p.street || p.name || "";
       if (!street) continue;
 
-      const houseNumber = p.housenumber || '';
-      const postcode = p.postcode || '';
-      const city = p.city || p.town || p.district || '';
-      const countryCode = (p.countrycode || '').toUpperCase();
-      const country = REGION_TO_COUNTRY[countryCode] || p.country || '';
+      const houseNumber = p.housenumber || "";
+      const postcode = p.postcode || "";
+      const city = p.city || p.town || p.district || "";
+      const countryCode = (p.countrycode || "").toUpperCase();
+      const country = REGION_TO_COUNTRY[countryCode] || p.country || "";
 
       const parts: string[] = [];
       if (street) parts.push(houseNumber ? `${street} ${houseNumber}` : street);
@@ -85,7 +88,7 @@ export async function lookupAddressOnline(
 
       suggestions.push({
         id: `photon-${p.osm_id || Math.random()}`,
-        label: parts.join(', '),
+        label: parts.join(", "),
         street,
         houseNumber,
         postcode,

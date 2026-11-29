@@ -10,18 +10,21 @@
  * Styles: .promo-cards / .promo-card in globals.css.
  */
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { ChevronIcon } from '@/features/storefront/components/HeroBanner';
-import type { Banner } from '@/features/storefront/data/banners';
-import { showcaseSans } from '@/features/storefront/utils/fonts';
+import Image from "next/image";
+import Link from "next/link";
+import { ChevronIcon } from "@/features/storefront/components/HeroBanner";
+import type { Banner } from "@/features/storefront/data/banners";
+import { showcaseSans } from "@/features/storefront/utils/fonts";
 
 const isRemote = (src: string) => /^https?:\/\//i.test(src);
 
 export default function PromoCards({ cards }: { cards: Banner[] }) {
   if (cards.length === 0) return null;
   return (
-    <section aria-label="Shop by department" className={`promo-cards ${showcaseSans.className}`}>
+    <section
+      aria-label="Shop by department"
+      className={`promo-cards ${showcaseSans.className}`}
+    >
       <ul className="promo-cards__list">
         {cards.map((card) => (
           <li
@@ -29,9 +32,9 @@ export default function PromoCards({ cards }: { cards: Banner[] }) {
             className="promo-card"
             style={
               {
-                '--promo-bg': card.backgroundColor,
-                '--promo-focus': card.imagePosition,
-                '--promo-focus-sm': card.imagePositionCompact,
+                "--promo-bg": card.backgroundColor,
+                "--promo-focus": card.imagePosition,
+                "--promo-focus-sm": card.imagePositionCompact,
               } as React.CSSProperties
             }
           >

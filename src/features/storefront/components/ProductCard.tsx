@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * ProductCard — DESIGN.md §3 "Product Card"
@@ -11,15 +11,21 @@
  * provide (e.g. Search & Recommendations items have no seller name or summary).
  */
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { productUrl } from '@/features/storefront/utils/routes';
-import { formatCurrency } from '@/features/storefront/utils/pricing';
-import { Product } from '@/features/storefront/types/product';
-import { toggleWishlist, useIsInWishlist } from '@/features/storefront/utils/wishlist-store';
+import Image from "next/image";
+import Link from "next/link";
+import { productUrl } from "@/features/storefront/utils/routes";
+import { formatCurrency } from "@/features/storefront/utils/pricing";
+import { Product } from "@/features/storefront/types/product";
+import {
+  toggleWishlist,
+  useIsInWishlist,
+} from "@/features/storefront/utils/wishlist-store";
 
-export type ProductCardData = Pick<Product, 'productId' | 'name' | 'category' | 'price' | 'images' | 'inStock'> &
-  Partial<Pick<Product, 'sellerName' | 'summary' | 'originalPrice'>>;
+export type ProductCardData = Pick<
+  Product,
+  "productId" | "name" | "category" | "price" | "images" | "inStock"
+> &
+  Partial<Pick<Product, "sellerName" | "summary" | "originalPrice">>;
 
 const isRemote = (src: string) => /^https?:\/\//i.test(src);
 
@@ -44,9 +50,12 @@ export default function ProductCard({
     <Link
       href={productUrl(product.productId)}
       className="card product-card flex flex-col overflow-hidden h-full group"
-      style={{ color: 'var(--color-text-main)' }}
+      style={{ color: "var(--color-text-main)" }}
     >
-      <div className="relative w-full aspect-square" style={{ background: 'var(--color-neutral-100)' }}>
+      <div
+        className="relative w-full aspect-square"
+        style={{ background: "var(--color-neutral-100)" }}
+      >
         {image ? (
           <Image
             src={image}
@@ -60,7 +69,7 @@ export default function ProductCard({
         ) : (
           <div
             className="absolute inset-0 flex items-center justify-center text-sm"
-            style={{ color: 'var(--color-text-muted)' }}
+            style={{ color: "var(--color-text-muted)" }}
           >
             No image available
           </div>
@@ -69,10 +78,10 @@ export default function ProductCard({
           <span
             className="absolute top-2 left-2 text-xs font-semibold px-2.5 py-0.5"
             style={{
-              background: 'var(--color-canvas)',
-              border: '1px solid var(--color-frame)',
-              borderRadius: 'var(--radius)',
-              color: 'var(--color-text-muted)',
+              background: "var(--color-canvas)",
+              border: "1px solid var(--color-frame)",
+              borderRadius: "var(--radius)",
+              color: "var(--color-text-muted)",
             }}
           >
             Out of stock
@@ -82,16 +91,24 @@ export default function ProductCard({
         <button
           type="button"
           onClick={handleWishlistClick}
-          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          aria-label={
+            isWishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
           aria-pressed={isWishlisted}
           className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 hover:bg-white shadow-sm transition-colors z-10"
-          style={{ color: isWishlisted ? 'var(--color-primary)' : 'var(--color-neutral-600)' }}
-          title={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+          style={{
+            color: isWishlisted
+              ? "var(--color-primary)"
+              : "var(--color-neutral-600)",
+          }}
+          title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             className="h-5 w-5"
-            fill={isWishlisted ? 'currentColor' : 'none'}
+            fill={isWishlisted ? "currentColor" : "none"}
             viewBox="0 0 24 24"
             stroke="currentColor"
             strokeWidth={1.5}
@@ -107,24 +124,36 @@ export default function ProductCard({
       </div>
 
       <div className="flex flex-col flex-1 gap-2 p-4">
-        <p className="text-xs uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+        <p
+          className="text-xs uppercase tracking-wider"
+          style={{ color: "var(--color-text-muted)" }}
+        >
           {product.category}
           {product.sellerName && ` · ${product.sellerName}`}
         </p>
         <h3 className="text-base font-bold">{product.name}</h3>
         {product.summary ? (
-          <p className="text-sm flex-1" style={{ color: 'var(--color-text-muted)' }}>
+          <p
+            className="text-sm flex-1"
+            style={{ color: "var(--color-text-muted)" }}
+          >
             {product.summary}
           </p>
         ) : (
           <div className="flex-1" />
         )}
         <p className="flex items-center gap-2">
-          <span className="text-lg font-bold" style={{ color: 'var(--color-primary)' }}>
+          <span
+            className="text-lg font-bold"
+            style={{ color: "var(--color-primary)" }}
+          >
             {formatCurrency(product.price)}
           </span>
           {product.originalPrice !== undefined && (
-            <span className="text-sm line-through" style={{ color: 'var(--color-text-muted)' }}>
+            <span
+              className="text-sm line-through"
+              style={{ color: "var(--color-text-muted)" }}
+            >
               <span className="sr-only">Former price: </span>
               {formatCurrency(product.originalPrice)}
             </span>
@@ -133,9 +162,13 @@ export default function ProductCard({
         {showAvailability && (
           <p
             className="text-sm font-semibold"
-            style={{ color: product.inStock ? 'var(--color-success)' : 'var(--color-text-muted)' }}
+            style={{
+              color: product.inStock
+                ? "var(--color-success)"
+                : "var(--color-text-muted)",
+            }}
           >
-            {product.inStock ? 'In stock' : 'Out of stock'}
+            {product.inStock ? "In stock" : "Out of stock"}
           </p>
         )}
         <span className="btn btn-primary w-full mt-2">View details</span>
