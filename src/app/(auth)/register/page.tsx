@@ -14,7 +14,8 @@ export default async function RegisterPage(props: {
 }) {
   const { next } = await props.searchParams;
   const returnTo = safeReturnPath(Array.isArray(next) ? next[0] : next);
-  const loginHref = returnTo !== ROUTES.home ? loginWithReturn(returnTo) : ROUTES.login;
+  const loginHref =
+    returnTo !== ROUTES.home ? loginWithReturn(returnTo) : ROUTES.login;
 
   return (
     <div className="flex items-center justify-center bg-slate-50 px-4 py-10 sm:px-6">
