@@ -2,7 +2,7 @@
 
 Scope: Accounts, authentication, roles and permissions, and the staff back office. Products and offers belong to Marketplace; back-office product and moderation screens use Marketplace's interface.
 
-Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue, the sign-in helpers for Storefront's login pages, customer provisioning (`getOrCreateCustomer`), account and role administration at `/admin/users` and the first-admin CLI `pnpm identity:grant` are in place. Email verification, password reset, SSO and 2FA follow.
+Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue, the sign-in helpers for Storefront's login pages, customer provisioning (`getOrCreateCustomer`), the own-account page `/account`, account and role administration at `/admin/users` and the first-admin CLI `pnpm identity:grant` are in place. Email verification, password reset, SSO and 2FA follow.
 
 Read ../../../docs/architecture.md and ../../../docs/coding-conventions.md.
 
@@ -176,6 +176,16 @@ curl -c jar -H "origin: http://localhost:3000" -H "content-type: application/jso
 curl -b jar "http://localhost:3000/api/v1/identity/check?permission=customers:read"
 ```
 
+### Own account (`/account`)
+
+Every signed-in user (customer or staff) manages their own sign-in at `/account`; a visitor is sent to `/login?next=/account`. Profile data and addresses belong to CRM and are not shown.
+
+- Details: name, email, whether the email is verified, and `SignOutButton`.
+- Change password: current and new password (8 to 128 characters). "Sign out all other devices" (on by default) ends every other session of the account and keeps this one. A wrong current password changes nothing.
+- Signed-in devices: active sessions, newest first, with "Sign out this session" for every session but the current one.
+
+Server entry points: `readOwnAccount(headers)`, `changeOwnPassword(headers, input)`, `revokeOwnSession(headers, input)`. They take the user from the session, never from input, and never return a session token. A session ID of another account answers `not_found`. Ended sessions are `anonymous` on their next request.
+
 ### Accounts and roles (`/admin/users`)
 
 Staff list accounts and grant or revoke roles at `/admin/users`. Roles live only in `UserRole` / `RolePermission`; Better Auth's admin plugin and its role field are not used.
@@ -272,6 +282,8 @@ docker stop shop-user-admin-pg
 ```
 
 `tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/identity-api.test.ts` covers the store-down case and the contract checker itself.
+
+`tests/own-account.db.test.ts` checks `/account` against PostgreSQL: no tokens in the result, no session, wrong current password (old password still works), too short new password, change with other devices signed out (this session stays), signing out one other session but not the current one, and another account's session. `tests/e2e/identity-account.spec.ts` covers the redirect, the page and the wrong-password error in the browser.
 
 `tests/e2e/identity-step-a.spec.ts` is story step a in the browser: one sign-in accepted by Admin & Identity and Logistics, the back office for staff with the permission, the customer without staff permissions, no session (401 and redirect to `/login`), a wrong password, and the shared login page once it exists.
 

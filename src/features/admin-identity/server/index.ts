@@ -19,4 +19,10 @@ export {
 } from "./services/identity-seed";
 export { checkShopPermission, readShopActor } from "./services/shop-actor";
 export { grantRole, listUsers, revokeRole } from "./services/role-admin";
+export {
+  changeOwnPassword,
+  readOwnAccount,
+  revokeOwnSession,
+} from "./services/own-account";
+export { OwnAccountView } from "../components/own-account-view";
 export { UserAdminTable } from "../components/user-admin-table";
