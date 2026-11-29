@@ -147,9 +147,20 @@ pnpm identity:grant <email> <role>    # e.g. pnpm identity:grant ops@example.org
 - Idempotent: it prints `Granted …` or `Unchanged: … already has role …` and exits 0. An unknown account or role exits 1, malformed input exits 2. Each run writes the audit line with `actor: { type: "operator" }`.
 - Further roles are granted on `/admin/users`, not with the CLI.
 
-### External Identity adapter (transition)
+### HTTP interface for modules outside the app
 
-`readIdentitySession(request)` and `checkIdentityPermission(request, permission)` forward only the external `erp_access_token` cookie to `ADMIN_IDENTITY_API_URL` (`GET /auth/session`, `GET /auth/check`). They stay until each consumer has switched to `checkShopPermission`.
+One login for every module: a process outside the Next.js app (the Logistics service, an MCP agent, a test) forwards the caller's Better Auth session cookie and asks Admin & Identity. There is no shared secret.
+
+| Operation                                      | Result                                                                                                                                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/identity/session`                 | `200 { data: { userId, emailVerified } }`, `401 UNAUTHENTICATED` (missing, expired or revoked session), `503 IDENTITY_UNAVAILABLE`. Never returns the session token.               |
+| `GET /api/v1/identity/check?permission=<name>` | `200 { data: { permission, actor } }`, `400 INVALID_INPUT` (missing or blank name), `401 UNAUTHENTICATED`, `403 FORBIDDEN` (no grant or unknown name), `503 IDENTITY_UNAVAILABLE`. |
+
+Errors use `{ error: { code, message } }`; every answer is `Cache-Control: no-store`. Code inside the app keeps calling `readShopActor` and `checkShopPermission` directly and does not fetch its own HTTP endpoint.
+
+### External Identity adapter (being retired)
+
+`readIdentitySession(request)` and `checkIdentityPermission(request, permission)` forward only the external `erp_access_token` cookie to `ADMIN_IDENTITY_API_URL` (`GET /auth/session`, `GET /auth/check`). Replacement: `checkShopPermission` inside the app, the HTTP interface above outside it. The adapter is removed once Marketing and Marketplace have switched; until then it stays unchanged.
 
 ## Verification
 
