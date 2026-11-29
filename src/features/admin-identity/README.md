@@ -2,7 +2,7 @@
 
 Scope: Accounts, authentication, roles and permissions, and the staff back office. Products and offers belong to Marketplace; back-office product and moderation screens use Marketplace's interface.
 
-Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue and the sign-in helpers for Storefront's login pages are in place. Granting roles to users, email verification, password reset, SSO and 2FA follow.
+Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue, the sign-in helpers for Storefront's login pages and customer provisioning (`getOrCreateCustomer`) are in place. Granting roles to users, email verification, password reset, SSO and 2FA follow.
 
 Read ../../../docs/architecture.md and ../../../docs/coding-conventions.md.
 
@@ -29,6 +29,7 @@ Consumers import `index.ts` (client-safe types and `shopPermissions`) or `server
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `readShopActor(headers)`                   | `authenticated` with `{ userId, emailVerified }`, `anonymous` (missing, expired or revoked session) or `unavailable` | Who is signed in. Never returns the session token.                                 |
 | `checkShopPermission(headers, permission)` | `allowed` with the actor, `unauthenticated`, `forbidden` or `unavailable`                                            | Server-side check before a protected page, action or API. Map to 401, 403 and 503. |
+| `getOrCreateCustomer(userId)`              | `{ customerId, userId }`; throws on database errors                                                                  | The user's `Customer` row, created empty on first customer use. Map errors to 503. |
 
 ```ts
 import { headers } from "next/headers";
@@ -80,6 +81,20 @@ Limitation: the form stays generic, but Better Auth's `/api/auth/sign-up/email` 
 - Show dashboard and back-office links by permission with `checkShopPermission` from `@/features/admin-identity/server`, never by role name.
 - Marketing has no permission names yet; they are added with a migration once agreed.
 
+### Customer provisioning
+
+Admin & Identity creates the empty `Customer` row; CRM owns and fills its profile, addresses and contacts. Storefront calls `getOrCreateCustomer` on first cart use (and checkout) to get the `customerId` that `Cart` and `Order` require.
+
+- Pass the user ID from `readShopActor`, never one from request input, a form field or a header.
+- Concurrent first calls create exactly one row and all return it (unique `Customer.userId`; a lost insert race re-reads the winner's row).
+- An existing row is returned unchanged; CRM fields are never overwritten.
+
+```ts
+const actor = await readShopActor(await headers());
+if (actor.kind !== "authenticated") return deny(actor.kind);
+const { customerId } = await getOrCreateCustomer(actor.actor.userId);
+```
+
 ### Permission catalogue
 
 Migration `20261129120000_admin_identity_permission_catalog` inserts these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
@@ -99,7 +114,7 @@ Seller access is not a role: it comes from `SellerMember`. Logistics and Marketi
 
 ## Verification
 
-`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure) `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts) and `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers). Apply the migration to a disposable database with `pnpm db:deploy`.
+`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure), `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts), `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers) and `tests/customer-provisioning.test.ts` (create, existing row, lost race, database error). `tests/customer-provisioning.db.test.ts` checks the same rules and 20 concurrent first calls against a disposable PostgreSQL; see the file header for the Docker command and `ADMIN_IDENTITY_TEST_DATABASE_URL`. Apply the migration to a disposable database with `pnpm db:deploy`.
 
 ## Ownership
 
