@@ -1,8 +1,8 @@
 # admin-identity
 
-Scope: Accounts, authentication, permissions, admin back office and catalog editing.
+Scope: Accounts, authentication, roles and permissions, and the staff back office. Products and offers belong to Marketplace; back-office product and moderation screens use Marketplace's interface.
 
-Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. Login UI, authorization roles, SSO and 2FA remain team responsibilities.
+Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check and the first permission catalogue are in place. Login UI, granting roles to users, SSO and 2FA follow.
 
 Read ../../../docs/architecture.md and ../../../docs/coding-conventions.md.
 
@@ -23,7 +23,43 @@ See the [shared authentication guide](../../../docs/authentication.md) for the p
 
 ## Integration contract
 
-The server entry point exposes `readIdentitySession(request)` for the shared sign-in display and `checkIdentityPermission(request, permission)` for a live permission check. Both forward only the external Identity session cookie to `ADMIN_IDENTITY_API_URL`. The permission adapter follows the proposed `GET /auth/check` contract. Verify it against Admin's running service before the joint demo. Consumers import `index.ts` or `server/index.ts`.
+Consumers import `index.ts` (client-safe types and `shopPermissions`) or `server/index.ts` (server only).
+
+| Operation                                  | Result                                                                                                               | Use                                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `readShopActor(headers)`                   | `authenticated` with `{ userId, emailVerified }`, `anonymous` (missing, expired or revoked session) or `unavailable` | Who is signed in. Never returns the session token.                                 |
+| `checkShopPermission(headers, permission)` | `allowed` with the actor, `unauthenticated`, `forbidden` or `unavailable`                                            | Server-side check before a protected page, action or API. Map to 401, 403 and 503. |
+
+```ts
+import { headers } from "next/headers";
+import { checkShopPermission } from "@/features/admin-identity/server";
+
+const result = await checkShopPermission(await headers(), "offers:approve");
+if (result.kind !== "allowed") return deny(result.kind);
+```
+
+Rules: check permissions, never role names. The session is re-read on every call without the cookie cache, so a revoked session or a removed role takes effect on the next request. The user ID comes only from the session. An unknown permission name is `forbidden`. Resource rules (own seller via `SellerMember`, own order via `Customer`) stay in the calling feature.
+
+### Permission catalogue
+
+Migration `20261129120000_admin_identity_permission_catalog` inserts these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+
+| Role            | Permissions                                                                             |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `admin`         | `users:read`, `roles:read`, `roles:assign`                                              |
+| `auditor`       | `users:read`, `roles:read`                                                              |
+| `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` |
+| `support_agent` | `customers:read`, `customer_notes:write`                                                |
+
+Seller access is not a role: it comes from `SellerMember`. Logistics and Marketing permissions are added once their names are agreed.
+
+### External Identity adapter (transition)
+
+`readIdentitySession(request)` and `checkIdentityPermission(request, permission)` forward only the external `erp_access_token` cookie to `ADMIN_IDENTITY_API_URL` (`GET /auth/session`, `GET /auth/check`). They stay until each consumer has switched to `checkShopPermission`.
+
+## Verification
+
+`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure) and `tests/permission-catalog.test.ts`. Apply the migration to a disposable database with `pnpm db:deploy`.
 
 ## Ownership
 
