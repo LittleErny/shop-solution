@@ -1,11 +1,15 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import { authClient } from '@/features/admin-identity';
-import { loginWithReturn, ROUTES } from '@/features/storefront/utils/routes';
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/features/admin-identity";
+import { loginWithReturn, ROUTES } from "@/features/storefront/utils/routes";
 
-export default function RequireAuth({ children }: { children: React.ReactNode }) {
+export default function RequireAuth({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { data: session, isPending } = authClient.useSession();
   const isLoggedIn = isPending ? null : Boolean(session?.user);
   const pathname = usePathname();
