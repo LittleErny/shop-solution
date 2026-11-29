@@ -1,18 +1,26 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { shopPermissions } from "../types/shop-permission";
+import { staffRoleId, testStaffModules } from "../utils/test-accounts";
 
-const migration = readFileSync(
-  new URL(
-    "../../../../prisma/migrations/20261129120000_admin_identity_permission_catalog/migration.sql",
-    import.meta.url,
-  ),
-  "utf8",
+const readMigration = (name: string) =>
+  readFileSync(
+    new URL(
+      `../../../../prisma/migrations/${name}/migration.sql`,
+      import.meta.url,
+    ),
+    "utf8",
+  );
+const migration = readMigration(
+  "20261129120000_admin_identity_permission_catalog",
+);
+const staffRoles = readMigration(
+  "20261130090000_admin_identity_module_staff_roles",
 );
 
-function section(table: string) {
-  const start = migration.indexOf(`INSERT INTO "${table}"`);
-  return migration.slice(start, migration.indexOf("ON CONFLICT", start));
+function section(table: string, sql = migration) {
+  const start = sql.indexOf(`INSERT INTO "${table}"`);
+  return sql.slice(start, sql.indexOf("ON CONFLICT", start));
 }
 
 describe("permission catalogue", () => {
@@ -24,12 +32,21 @@ describe("permission catalogue", () => {
   });
 
   it("grants roles only permissions from the catalogue", () => {
-    const granted = [
-      ...section("role_permission").matchAll(/\('[^']+', '([^']+)'\)/g),
-    ].map((match) => match[1]);
+    const granted = [migration, staffRoles].flatMap((sql) =>
+      [
+        ...section("role_permission", sql).matchAll(/\('[^']+', '([^']+)'\)/g),
+      ].map((match) => match[1]),
+    );
     expect(granted.length).toBeGreaterThan(0);
     for (const permission of granted)
       expect(shopPermissions).toContain(permission);
+  });
+
+  it("creates a <module>_staff role for every test staff module", () => {
+    const roles = [
+      ...section("role", staffRoles).matchAll(/\('([^']+)', '/g),
+    ].map((match) => match[1]);
+    expect(roles).toEqual(testStaffModules.map(staffRoleId));
   });
 
   it("uses <resource>:<action> names, no wildcards", () => {

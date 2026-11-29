@@ -11,6 +11,12 @@ export {
   handleCheckRequest,
   handleSessionRequest,
 } from "./actions/identity-api";
+export { handleResetRequest } from "./actions/identity-reset";
+export {
+  seedIdentity,
+  testResetEnabled,
+  type IdentitySeedResult,
+} from "./services/identity-seed";
 export { checkShopPermission, readShopActor } from "./services/shop-actor";
 export { grantRole, listUsers, revokeRole } from "./services/role-admin";
 export { UserAdminTable } from "../components/user-admin-table";
