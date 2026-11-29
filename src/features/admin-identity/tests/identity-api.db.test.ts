@@ -7,6 +7,7 @@ import {
   testDatabaseUrl,
   pointAtTestDatabase,
 } from "./identity-test-db";
+import { conformsToContract } from "./identity-contract";
 
 pointAtTestDatabase();
 
@@ -33,19 +34,26 @@ describe.skipIf(!testDatabaseUrl)(
       expect(response.status).toBe(200);
       return cookieFrom(response);
     };
-    const session = (cookieHeader?: string) =>
-      handleSessionRequest(
+    // Every response is checked against api/openapi.yaml.
+    const session = async (cookieHeader?: string) => {
+      const response = await handleSessionRequest(
         apiRequest("/api/v1/identity/session", {
           headers: cookieHeader ? { cookie: cookieHeader } : {},
         }),
       );
-    const check = (permission: string | null, cookieHeader = cookie) =>
-      handleCheckRequest(
+      await conformsToContract("/api/v1/identity/session", "get", response);
+      return response;
+    };
+    const check = async (permission: string | null, cookieHeader = cookie) => {
+      const response = await handleCheckRequest(
         apiRequest(
           `/api/v1/identity/check${permission === null ? "" : `?permission=${encodeURIComponent(permission)}`}`,
           { headers: { cookie: cookieHeader } },
         ),
       );
+      await conformsToContract("/api/v1/identity/check", "get", response);
+      return response;
+    };
 
     beforeAll(async () => {
       await db.user.deleteMany({ where: { email } });

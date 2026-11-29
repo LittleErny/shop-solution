@@ -7,6 +7,7 @@ import {
   pointAtTestDatabase,
   testDatabaseUrl,
 } from "./identity-test-db";
+import { conformsToContract } from "./identity-contract";
 
 pointAtTestDatabase();
 const password = "test-accounts-password";
@@ -29,7 +30,13 @@ describe.skipIf(!testDatabaseUrl)(
     };
     const reset = async () => {
       const response = await handleResetRequest();
-      return { status: response.status, body: await response.json() };
+      const body = await conformsToContract(
+        "/api/v1/identity/reset",
+        "post",
+        response,
+      );
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return { status: response.status, body: body as any };
     };
     const signIn = (email: string, pw = password) =>
       auth.handler(
@@ -45,6 +52,7 @@ describe.skipIf(!testDatabaseUrl)(
           headers: { cookie },
         }),
       );
+      await conformsToContract("/api/v1/identity/check", "get", response);
       return response.status;
     };
     const outsider = "it-not-a-test-account@example.test";

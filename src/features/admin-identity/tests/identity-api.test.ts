@@ -60,3 +60,43 @@ describe("identity HTTP API error mapping", () => {
     );
   });
 });
+
+describe("identity contract (api/openapi.yaml)", async () => {
+  const { contract, conformsToContract } = await import("./identity-contract");
+
+  it("has version 1.0.0 and documents every endpoint", () => {
+    expect(contract.info.version).toBe("1.0.0");
+    expect(Object.keys(contract.paths)).toEqual([
+      "/api/v1/identity/session",
+      "/api/v1/identity/check",
+      "/api/v1/identity/reset",
+    ]);
+  });
+
+  it("documents the 503 the session endpoint returns", async () => {
+    readShopActor.mockResolvedValue({ kind: "unavailable" });
+    const response = await handleSessionRequest(
+      request("/api/v1/identity/session"),
+    );
+    await expect(
+      conformsToContract("/api/v1/identity/session", "get", response),
+    ).resolves.toBeDefined();
+  });
+
+  it("rejects a response that is not in the contract", async () => {
+    await expect(
+      conformsToContract(
+        "/api/v1/identity/session",
+        "get",
+        Response.json({ data: { userId: "u1" } }),
+      ),
+    ).rejects.toThrow("emailVerified: missing");
+    await expect(
+      conformsToContract(
+        "/api/v1/identity/session",
+        "get",
+        Response.json({}, { status: 418 }),
+      ),
+    ).rejects.toThrow("status 418 is not in the contract");
+  });
+});

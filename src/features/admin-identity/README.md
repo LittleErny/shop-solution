@@ -180,7 +180,7 @@ pnpm identity:grant <email> <role>    # e.g. pnpm identity:grant ops@example.org
 
 ### HTTP interface for modules outside the app
 
-One login for every module: a process outside the Next.js app (the Logistics service, an MCP agent, a test) forwards the caller's Better Auth session cookie and asks Admin & Identity. There is no shared secret.
+One login for every module: a process outside the Next.js app (the Logistics service, an MCP agent, a test) forwards the caller's Better Auth session cookie and asks Admin & Identity. There is no shared secret. The contract, with exact fields, error codes and changelog, is [`api/openapi.yaml`](api/openapi.yaml) (version 1.0.0). Additions raise the minor version; a breaking change needs the consent of every consuming team.
 
 | Operation                                      | Result                                                                                                                                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
