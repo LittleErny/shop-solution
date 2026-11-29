@@ -139,6 +139,43 @@ The demo story and the class test suite use fixed accounts ([`utils/test-account
 
 The HTTP reset has no login: it exists only in test environments. Do not set `ENABLE_TEST_RESET` on a shared or deployed environment.
 
+### Shared login fixture for the class test suite
+
+[`tests/e2e/fixtures/identity.ts`](../../../tests/e2e/fixtures/identity.ts) signs each test account in once per Playwright worker and reuses the session, so a step test starts signed in and never signs in twice:
+
+```ts
+import { expect, resetIdentity, test } from "./fixtures/identity";
+
+test.beforeAll(async ({ request, baseURL }) => {
+  await resetIdentity(request, baseURL!); // identity part of the reset
+});
+
+test("step h: the customer asks a question", async ({
+  asCustomer,
+  asStaff,
+}) => {
+  const customer = await asCustomer(); // Page, signed in as customer@test.local
+  const crm = await asStaff("crm"); // Page, signed in as staff-crm@test.local
+});
+```
+
+For system tests through the APIs, `sessionCookie(baseURL, email)` returns a `Cookie` header value of a fresh session. `resetIdentity` returns the user IDs and the test customer's `customerId` for other modules' setup.
+
+### Agent sign-in (MCP and API runs)
+
+An agent running the story signs in once at the start and sends the same session with every later call; there is no second login.
+
+1. `POST /api/auth/sign-in/email` with `{ "email": "customer@test.local", "password": "<IDENTITY_TEST_PASSWORD>" }` and an `Origin` header equal to the app origin. The answer sets the `better-auth.session_token` cookie (`__Secure-better-auth.session_token` on HTTPS).
+2. Send that cookie with every request to the app's APIs and MCP endpoints. Modules outside the app forward it to `GET /api/v1/identity/session` or `/check`.
+3. To act as staff, sign in as `staff-<module>@test.local` in a separate session.
+
+```sh
+curl -c jar -H "origin: http://localhost:3000" -H "content-type: application/json" \
+  -d '{"email":"staff-crm@test.local","password":"<IDENTITY_TEST_PASSWORD>"}' \
+  http://localhost:3000/api/auth/sign-in/email
+curl -b jar "http://localhost:3000/api/v1/identity/check?permission=customers:read"
+```
+
 ### Accounts and roles (`/admin/users`)
 
 Staff list accounts and grant or revoke roles at `/admin/users`. Roles live only in `UserRole` / `RolePermission`; Better Auth's admin plugin and its role field are not used.
@@ -195,6 +232,28 @@ Errors use `{ error: { code, message } }`; every answer is `Cache-Control: no-st
 
 ## Verification
 
+### Run the Admin & Identity tests
+
+| What                                      | Command                                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit tests (no database)                  | `pnpm test admin-identity`                                                                                                                             |
+| HTTP seam and contract against PostgreSQL | `ADMIN_IDENTITY_TEST_DATABASE_URL=<disposable local URL> pnpm test admin-identity`                                                                     |
+| Step a in the browser (Playwright)        | start the app with the test variables below, then `PLAYWRIGHT_BASE_URL=<app URL> IDENTITY_TEST_PASSWORD=<same password> pnpm test:e2e identity-step-a` |
+
+A disposable database for the database tests and the app:
+
+```sh
+docker run -d --rm --name shop-identity-pg -e POSTGRES_USER=shop -e POSTGRES_PASSWORD=shop \
+  -e POSTGRES_DB=shop_identity -p 127.0.0.1:55434:5432 postgres:17-alpine
+DATABASE_URL=postgresql://shop:shop@localhost:55434/shop_identity pnpm db:deploy
+```
+
+The app for the browser tests needs `DATABASE_URL` (that database), `BETTER_AUTH_URL` (its own origin), `BETTER_AUTH_SECRET`, `ENABLE_TEST_RESET=true`, `IDENTITY_TEST_PASSWORD` and `LOGISTICS_STAFF_EMAILS=staff-logistics@test.local`. Use `pnpm dev` or a build started with `NODE_ENV=test`: with `NODE_ENV=production` the reset is always off. The two tests of the shared `/login` page are skipped until Storefront's page exists and then run on their own.
+
+The database tests share one database, so their files run one after another when `ADMIN_IDENTITY_TEST_DATABASE_URL` is set.
+
+### What the tests cover
+
 `pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure), `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts), `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers), `tests/customer-provisioning.test.ts` (create, existing row, lost race, database error) and `tests/role-admin.test.ts` (role changes and listing with the repository mocked: refused without `roles:assign`, forged actor, invalid input, unknown user or role, last holder, repeated grant, audit lines, CLI input). `tests/customer-provisioning.db.test.ts` checks the same rules and 20 concurrent first calls against a disposable PostgreSQL; see the file header for the Docker command and `ADMIN_IDENTITY_TEST_DATABASE_URL`. Apply the migration to a disposable database with `pnpm db:deploy`.
 
 `tests/role-admin.db.test.ts` checks the same rules against real PostgreSQL: grant `moderator` → `offers:approve` allowed, revoke → forbidden, no row changed when refused, the last `roles:assign` holder, the advisory lock and a repeated bootstrap grant. It is skipped unless `ADMIN_IDENTITY_TEST_DATABASE_URL` is set, and it **deletes every role grant** in that database, so point it only at a disposable local one:
@@ -206,6 +265,10 @@ DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_user_admin pnpm db:depl
 ADMIN_IDENTITY_TEST_DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_user_admin pnpm test role-admin
 docker stop shop-user-admin-pg
 ```
+
+`tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/identity-api.test.ts` covers the store-down case and the contract checker itself.
+
+`tests/e2e/identity-step-a.spec.ts` is story step a in the browser: one sign-in accepted by Admin & Identity and Logistics, the back office for staff with the permission, the customer without staff permissions, no session (401 and redirect to `/login`), a wrong password, and the shared login page once it exists.
 
 ## Ownership
 
