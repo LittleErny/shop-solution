@@ -1,25 +1,15 @@
 {
   "requiredOtherGroups": 2,
   "groups": {
-    "accounting": [],
-    "admin-identity": [
-      "pietschmax",
-      "andreaspensenstadler"
-    ],
+    "accounting": ["blanconaldo"],
+    "admin-identity": ["pietschmax", "andreaspensenstadler"],
     "analytics-reporting": [],
     "crm": [],
     "logistics": [],
-    "marketing": [
-      "Rhythm02-byte"
-    ],
-    "marketplace": [
-      "Rayyanmaq1"
-    ],
+    "marketing": ["Rhythm02-byte"],
+    "marketplace": ["Rayyanmaq1"],
     "reviews-ratings": [],
-    "search-recommendations": [
-      "rohit4242",
-      "bastinicarlo"
-    ],
+    "search-recommendations": ["rohit4242", "bastinicarlo"],
     "storefront": []
   }
 }
