@@ -45,7 +45,11 @@ import {
   fetchShippingMethods,
   placeOrder,
 } from "@/features/storefront/utils/mock-api";
-import { clearAttributionToken } from "@/features/storefront/utils/attribution";
+import { recordOrderPlacedEvent } from "@/features/storefront/utils/marketing-api";
+import {
+  getAttributionToken,
+  clearAttributionToken,
+} from "@/features/storefront/utils/attribution";
 import { authClient } from "@/features/admin-identity";
 import {
   VAT_PERCENT_LABEL,
@@ -1886,6 +1890,7 @@ export default function CheckoutPage() {
         ? summary.discountCode
         : null;
     const isPromotion = summary.discount?.appliedBy === "promotion";
+    const eventDiscountCode = isPromotion ? null : appliedCode;
 
     setConfirmation({
       order,
@@ -1897,6 +1902,20 @@ export default function CheckoutPage() {
       vatAmount: summary.vatAmount,
       paymentMethod: paymentMethodLabel,
     });
+
+    // Notify Marketing of order placement (records redemption if discount applied; omitted if automatic promotion won, MAR-21)
+    recordOrderPlacedEvent({
+      orderId: order.orderId,
+      customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
+      guestEmail: isGuestMode ? guestEmail.trim() : null,
+      items: summary.items,
+      total: summary.total,
+      currency: "EUR",
+      discountCode: eventDiscountCode,
+      attributionToken: getAttributionToken(),
+    }).catch((err) =>
+      console.warn("Failed to notify Marketing of order placed:", err),
+    );
   };
 
   // The cart is emptied and attribution token is consumed once the confirmation is on screen (ui-spec §3.5 Step 4)

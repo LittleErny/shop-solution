@@ -23,8 +23,29 @@ import {
   mockPromoCards,
   type Banner,
 } from "@/features/storefront/data/banners";
+import { fetchActivePromotions } from "@/features/storefront/utils/marketing-api";
+import { ROUTES } from "@/features/storefront/utils/routes";
 
 export async function loadHeroBanner(): Promise<Banner> {
+  try {
+    const promotions = await fetchActivePromotions();
+    const active = promotions[0];
+    if (active) {
+      return {
+        bannerId: active.promotionId,
+        label: "Active Promotion",
+        headline: active.name,
+        subheadline: active.description,
+        imageUrl: mockHeroBanner.imageUrl,
+        imagePosition: mockHeroBanner.imagePosition,
+        backgroundColor: mockHeroBanner.backgroundColor,
+        targetUrl: ROUTES.catalogue,
+        targetLabel: "Explore deals",
+      };
+    }
+  } catch (error) {
+    console.warn("[Banners] Could not load live promotion banner:", error);
+  }
   return mockHeroBanner;
 }
 
