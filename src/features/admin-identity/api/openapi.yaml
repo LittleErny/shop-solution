@@ -30,7 +30,7 @@ info:
     consent of every team that uses this interface.
 
     Changelog:
-    - 1.0.0 (2026-11-30): initial contract with `getSession`,
+    - 1.0.0 (2026-11-29): initial contract with `getSession`,
       `checkPermission` and `resetIdentity`.
 servers:
   - url: http://localhost:3000

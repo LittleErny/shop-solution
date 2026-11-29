@@ -230,6 +230,11 @@ Errors use `{ error: { code, message } }`; every answer is `Cache-Control: no-st
 
 `readIdentitySession(request)` and `checkIdentityPermission(request, permission)` forward only the external `erp_access_token` cookie to `ADMIN_IDENTITY_API_URL` (`GET /auth/session`, `GET /auth/check`). Replacement: `checkShopPermission` inside the app, the HTTP interface above outside it. The adapter is removed once Marketing and Marketplace have switched; until then it stays unchanged.
 
+## Week status and demo
+
+- [Status report](docs/status-report.md) of the "Finished, Tested ERP" week: which steps work, which do not, and why.
+- [Live demo of story step a](docs/demo-step-a.md): reset, one login, hand-over.
+
 ## Verification
 
 ### Run the Admin & Identity tests
