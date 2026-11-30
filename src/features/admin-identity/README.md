@@ -284,11 +284,11 @@ Errors use `{ error: { code, message } }`; every answer is `Cache-Control: no-st
 
 ### Run the Admin & Identity tests
 
-| What                                      | Command                                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit tests (no database)                  | `pnpm test admin-identity`                                                                                                                             |
-| HTTP seam and contract against PostgreSQL | `ADMIN_IDENTITY_TEST_DATABASE_URL=<disposable local URL> pnpm test admin-identity`                                                                     |
-| Step a in the browser (Playwright)        | start the app with the test variables below, then `PLAYWRIGHT_BASE_URL=<app URL> IDENTITY_TEST_PASSWORD=<same password> pnpm test:e2e identity-step-a` |
+| What                                      | Command                                                                                                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests (no database)                  | `pnpm test admin-identity`                                                                                                                                                             |
+| HTTP seam and contract against PostgreSQL | `ADMIN_IDENTITY_TEST_DATABASE_URL=<disposable local URL> pnpm test admin-identity`                                                                                                     |
+| Step a in the browser (Playwright)        | start the app with the test variables below, then `IDENTITY_E2E=1 PLAYWRIGHT_BASE_URL=<app URL> IDENTITY_TEST_PASSWORD=<same password> pnpm test:e2e identity-step-a identity-account` |
 
 A disposable database for the database tests and the app:
 
@@ -298,7 +298,7 @@ docker run -d --rm --name shop-identity-pg -e POSTGRES_USER=shop -e POSTGRES_PAS
 DATABASE_URL=postgresql://shop:shop@localhost:55434/shop_identity pnpm db:deploy
 ```
 
-The app for the browser tests needs `DATABASE_URL` (that database), `BETTER_AUTH_URL` (its own origin), `BETTER_AUTH_SECRET`, `ENABLE_TEST_RESET=true`, `IDENTITY_TEST_PASSWORD` and `LOGISTICS_STAFF_EMAILS=staff-logistics@test.local`. Use `pnpm dev` or a build started with `NODE_ENV=test`: with `NODE_ENV=production` the reset is always off. The two tests of the shared `/login` page (Storefront's page, built with our helpers) skip themselves only when the page is missing.
+The app for the browser tests needs `DATABASE_URL` (that database), `BETTER_AUTH_URL` (its own origin), `BETTER_AUTH_SECRET`, `ENABLE_TEST_RESET=true`, `IDENTITY_TEST_PASSWORD` and `LOGISTICS_STAFF_EMAILS=staff-logistics@test.local`. Use `pnpm dev` or a build started with `NODE_ENV=test`: with `NODE_ENV=production` the reset is always off. The two browser specs (`identity-step-a`, `identity-account`) run only with `IDENTITY_E2E=1`, like Marketing's `MARKETING_E2E=1`: CI has no database, so `pnpm test:e2e` skips them there. Within a run, the two tests of the shared `/login` page (Storefront's page, built with our helpers) skip themselves only when the page is missing.
 
 The database tests share one database, so their files run one after another when `ADMIN_IDENTITY_TEST_DATABASE_URL` is set.
 

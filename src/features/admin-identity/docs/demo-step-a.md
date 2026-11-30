@@ -22,4 +22,4 @@ Step a: **the user logs in once, centrally.** Every module accepts the session; 
 - [ ] Presenter for step a agreed in class
 - [ ] Rehearsal run from a reset, one login for the whole story
 - [ ] Fallback recording made
-- [ ] `pnpm test:e2e identity-step-a` green against the demo app
+- [ ] `IDENTITY_E2E=1 pnpm test:e2e identity-step-a` green against the demo app

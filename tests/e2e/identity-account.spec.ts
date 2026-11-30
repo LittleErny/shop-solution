@@ -3,6 +3,12 @@
 import { expect, resetIdentity, test } from "./fixtures/identity";
 import { testCustomer } from "../../src/features/admin-identity/utils/test-accounts";
 
+// Opt-in: needs a database and the test variables, which CI does not provide.
+test.skip(
+  process.env.IDENTITY_E2E !== "1",
+  "Set IDENTITY_E2E=1 against an app with ENABLE_TEST_RESET=true (Admin & Identity README).",
+);
+
 test.beforeAll(async ({ request, baseURL }) => {
   await resetIdentity(request, baseURL!);
 });

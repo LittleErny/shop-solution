@@ -3,13 +3,19 @@
 //
 // Run against an app started with ENABLE_TEST_RESET=true,
 // IDENTITY_TEST_PASSWORD and LOGISTICS_STAFF_EMAILS=staff-logistics@test.local
-// (see the Admin & Identity README, "Verification").
+// (see the Admin & Identity README, "Verification"), and set IDENTITY_E2E=1.
 import type { Page } from "@playwright/test";
 import { expect, resetIdentity, signIn, test } from "./fixtures/identity";
 import {
   staffEmail,
   testCustomer,
 } from "../../src/features/admin-identity/utils/test-accounts";
+
+// Opt-in: needs a database and the test variables, which CI does not provide.
+test.skip(
+  process.env.IDENTITY_E2E !== "1",
+  "Set IDENTITY_E2E=1 against an app with ENABLE_TEST_RESET=true (Admin & Identity README).",
+);
 
 test.beforeAll(async ({ request, baseURL }) => {
   await resetIdentity(request, baseURL!);
