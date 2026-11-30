@@ -140,7 +140,7 @@ Seller access is not a role: it comes from `SellerMember`. Staff roles are grant
 
 ### Staff roles per module
 
-Migration `20261130090000_admin_identity_module_staff_roles` adds one role per module, named `<module>_staff`. A role holds only permissions its team has agreed; the others stay empty until the team names its permissions and a new migration adds them. `20261130120000_admin_identity_crm_ticket_permissions` adds the ticket permissions to `crm_staff` (`support_agent` does not get them).
+Migration `20261130090000_admin_identity_module_staff_roles` adds one role per module, named `<module>_staff`. A role holds only permissions its team has agreed; the others stay empty until the team names its permissions and a new migration adds them. `20261130120000_admin_identity_crm_ticket_permissions` adds the ticket permissions to `crm_staff` (`support_agent` does not get them). `20261130190000_admin_identity_accounting_staff_invoices` gives `accounting_staff` the invoice permissions Accounting agreed for `accountant`.
 
 | Role                           | Permissions                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -150,7 +150,7 @@ Migration `20261130090000_admin_identity_module_staff_roles` adds one role per m
 | `storefront_staff`             | open: names not agreed yet                                                                     |
 | `search_recommendations_staff` | open: names not agreed yet                                                                     |
 | `logistics_staff`              | open: names not agreed yet (proposed: `logistics:shipments:read`, `logistics:shipments:write`) |
-| `accounting_staff`             | open: names not agreed yet                                                                     |
+| `accounting_staff`             | `invoices:read`, `invoices:write`                                                              |
 | `marketing_staff`              | open: names not agreed yet                                                                     |
 
 `products:write` stays with `moderator` until the class names the catalog owner. Open question for CRM: whether tickets replace `customer_notes:write`; it stays until CRM answers.
