@@ -93,6 +93,16 @@ Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is intege
 | 409       | `SELLER_EXISTS`, `SELLER_NOT_ALLOWED`, `OFFER_LOCKED`, `INVALID_STATUS_CHANGE`, `PRODUCT_SHARED`, `STOCK_BELOW_HELD`, `IMAGE_IN_USE`, `CONCURRENT_UPDATE` |
 | 413 / 415 | `IMAGE_TOO_LARGE` / `INVALID_IMAGE`                                                                                                                       |
 
+### Seller dashboard
+
+`/seller` follows [DESIGN.md](../../../DESIGN.md) and uses the shared components. The logic behind its lists and totals is in [`utils/seller-overview.ts`](utils/seller-overview.ts).
+
+- **Needs your attention** lists rejected products with the moderator's reason. While the shop is active, it also lists sold-out products. Each entry opens the product.
+- **Products** can be filtered by status and searched by name, category or variant. "Available" is stock minus what open checkouts hold. Blocked products show the moderator's reason.
+- **Sales** totals leave out cancelled orders and show how much is not paid yet. Products still load when sales cannot, and each has its own "Try again".
+- **Adding and editing** takes the whole screen. The save bar stays visible. A problem with a basic field, image, price, stock or measurement is shown beside that field, which gets keyboard focus. Problems with variants or product details are explained in the save bar.
+- **Signing in** uses the card on `/seller`, not the shared `/login` page. `/login` loads Storefront's global CSS (`src/app/(storefront)/storefront.css`). It stays active when the login form returns without a full page load, and it breaks the dashboard layout until a refresh. Switch to `/login` once Storefront limits that CSS to its own pages. Signing out uses Admin & Identity's `SignOutButton`.
+
 ## Data and integrations
 
 | Shared model                    | Marketplace use                                                                                         |
