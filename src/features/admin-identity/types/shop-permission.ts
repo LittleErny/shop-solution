@@ -1,5 +1,5 @@
-// Permission identifiers granted through roles. The migration
-// prisma/migrations/20261129120000_admin_identity_permission_catalog inserts
+// Permission identifiers granted through roles. The admin_identity migrations
+// in prisma/migrations (permission_catalog, crm_ticket_permissions) insert
 // exactly these rows; a test keeps both lists in sync. Add a permission with a
 // new migration and a new entry here, never by editing an applied migration.
 export const shopPermissions = [
@@ -16,6 +16,10 @@ export const shopPermissions = [
   // CRM support
   "customers:read",
   "customer_notes:write",
+  // CRM tickets (the tickets themselves belong to CRM)
+  "tickets:read",
+  "tickets:write",
+  "tickets:reply",
 ] as const;
 
 export type ShopPermission = (typeof shopPermissions)[number];
