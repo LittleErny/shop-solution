@@ -43,7 +43,16 @@ const teams: {
       { label: "Playground", href: "/docs/search-recommendations/playground" },
     ],
   },
-  { slug: "accounting", name: "Accounting" },
+  {
+    slug: "accounting",
+    name: "Accounting",
+    description: "Paid order in, invoice out",
+    links: [
+      { label: "API docs", href: "/docs/accounting" },
+      { label: "OpenAPI contract", href: "/docs/accounting/openapi.yaml" },
+      { label: "Invoice workspace", href: "/accounting/invoices" },
+    ],
+  },
   {
     slug: "admin-identity",
     name: "Admin & Identity",
