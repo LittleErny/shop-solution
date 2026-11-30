@@ -6,7 +6,7 @@ Status: local implementation authorized on `feat/crm/erp-week`; affected-owner a
 
 - Use the shared Better Auth session through Admin & Identity's public server entry point. No second login, external JWT cookie or parallel authentication service.
 - Use canonical Customer IDs. Identity exposes a minimal read-only user/customer binding. CRM never provisions User or Customer rows. CRM reads its customer profile content; orders and shipments remain behind owner interfaces.
-- Add the existing proposed ticket permissions (`tickets:read`, `tickets:write`, `tickets:reply`) through a new permission-catalog migration. Preserve `customer_notes:write`. These additions require Identity review before merge.
+- Use the ticket permissions (`tickets:read`, `tickets:write`, `tickets:reply`) that Admin & Identity grants to `crm_staff`, alongside `customer_notes:write`. The read-only binding export requires Identity review before merge.
 - Port support questions/replies, internal customer notes, deterministic customer history, thin JSON routes and staff/customer screens into `src/features/crm/`. Expose public operations from server/index.ts and client-safe UI from index.ts.
 - Keep order validation behind the existing proposed Storefront HTTP adapter with explicit configuration. No canonical Order table access in CRM. With no verified purchase-attempt operation, failed-purchase creation returns 503 without persistence. Do not invent orders or attempts.
 - Add only CRM-owned tables in a forward migration, with canonical customer and actor references where appropriate. Preserve existing migrations and all other feature behavior.

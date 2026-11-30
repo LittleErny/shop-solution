@@ -26,10 +26,10 @@ for writes and `customers:read` for reads; they never appear in customer-visible
 history. Reply/note authors come from the verified session. Grant/session changes
 apply on the next operation; identity outages deny access.
 
-The new ticket catalogue and minimal Identity binding query require
-**Admin & Identity review**. Applying the new catalogue migration gives the
-existing `support_agent` role the three ticket grants; it does not assign any
-account a role. Cross-group review is still required before merge.
+Admin & Identity's `20261130120000_admin_identity_crm_ticket_permissions`
+migration grants the three ticket permissions to `crm_staff`. CRM checks live
+permissions, and Identity handles role assignment. The new read-only binding
+export requires **Admin & Identity review** alongside cross-group review.
 
 ## Public server operations
 

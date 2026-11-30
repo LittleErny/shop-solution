@@ -118,7 +118,8 @@ If PostgreSQL is not ready, check `docker compose ps` and `docker compose logs d
 Open `/crm` for staff customer search or `/account/support` for your own support,
 using the existing shared login. The Storefront account menu links to Support.
 The [docs hub](http://localhost:3000/docs/crm) includes the review-candidate API.
-Ticket grants and the read-only customer binding addition require Identity review.
+Ticket grants come from Identity's `crm_staff` role. The new read-only customer
+binding export requires Identity review.
 Real order validation, failed-purchase attempts and the full ERP story remain
 external dependencies; the current checkout preview is not an order-owner API.
 

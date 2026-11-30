@@ -1,7 +1,8 @@
-// Permission identifiers granted through roles. Forward permission-catalogue
-// migrations insert these rows; a test keeps the cumulative catalogue in sync.
-// Add a permission with a new migration and a new entry here, never by editing
-// an applied migration.
+// Permission identifiers granted through roles. The admin_identity and
+// accounting migrations in prisma/migrations (permission_catalog,
+// accounting_permissions, crm_ticket_permissions) insert exactly these rows, in
+// this order; a test keeps both lists in sync. Add a permission with a
+// new migration and a new entry here, never by editing an applied migration.
 export const shopPermissions = [
   // Admin & Identity
   "users:read",
@@ -13,13 +14,13 @@ export const shopPermissions = [
   "sellers:verify",
   "sellers:suspend",
   "products:write",
-  // Original CRM support grants
+  // CRM support
   "customers:read",
   "customer_notes:write",
   // Accounting
   "invoices:read",
   "invoices:write",
-  // CRM ticket grants
+  // CRM tickets (the tickets themselves belong to CRM)
   "tickets:read",
   "tickets:write",
   "tickets:reply",

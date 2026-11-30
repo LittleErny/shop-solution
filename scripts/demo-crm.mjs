@@ -295,9 +295,7 @@ export async function runDemo({ smoke = false } = {}) {
     const tables = await pool.query(
       "SELECT to_regclass('crm_support_ticket') AS tickets, to_regclass('crm_received_event') AS events",
     );
-    const role = await pool.query(
-      "SELECT 1 FROM role WHERE id = 'support_agent'",
-    );
+    const role = await pool.query("SELECT 1 FROM role WHERE id = 'crm_staff'");
     if (!tables.rows[0].tickets || !tables.rows[0].events || !role.rowCount)
       throw new DemoError(
         "Apply the shared migrations to CRM_TEST_DATABASE_URL before starting the demo.",
@@ -352,7 +350,7 @@ export async function runDemo({ smoke = false } = {}) {
     await seedProfile(pool, customer, customerId);
     await pool.query(
       'INSERT INTO "user_role" ("userId", "roleId") VALUES ($1, $2)',
-      [staff.userId, "support_agent"],
+      [staff.userId, "crm_staff"],
     );
     await seedHistory(pool, source, customerId, orderId);
     await verifyDemo(customer, customerId);

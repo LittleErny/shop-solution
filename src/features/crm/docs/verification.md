@@ -62,8 +62,8 @@ checkout is still UI-only and publishes no verified purchase-attempt operation;
 CRM intentionally returns 503 for m. No owner-owned Order or Shipment table is
 read or written by CRM, and no order number is fabricated in application code.
 
-The Identity customer-binding query, added ticket catalogue and role grants are
-local review candidates. Customer provisioning and production staff assignment
+The read-only Identity customer-binding query is a review candidate. Ticket
+grants come from Admin & Identity's `crm_staff` role. Customer provisioning and production staff assignment
 remain with Identity. There is no automatic copy of records from the separate
 CRM database. Real event delivery/authentication, Storefront checkout/order and
 attempt interfaces, the shared independent a-o suite, five full-story agent runs,

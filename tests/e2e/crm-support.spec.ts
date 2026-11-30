@@ -171,7 +171,7 @@ test.beforeAll(async () => {
   staff = await signUp("CRM native staff", true);
   unbound = await signUp("CRM unbound account", false);
   await db.userRole.create({
-    data: { userId: staff.userId, roleId: "support_agent" },
+    data: { userId: staff.userId, roleId: "crm_staff" },
   });
 });
 
@@ -180,8 +180,8 @@ test.beforeEach(async () => {
   // Restore this test fixture's role if another test removed it. No production
   // operation or reset provisions a user, customer or grant.
   await db.userRole.upsert({
-    where: { userId_roleId: { userId: staff.userId, roleId: "support_agent" } },
-    create: { userId: staff.userId, roleId: "support_agent" },
+    where: { userId_roleId: { userId: staff.userId, roleId: "crm_staff" } },
+    create: { userId: staff.userId, roleId: "crm_staff" },
     update: {},
   });
 });
@@ -343,7 +343,7 @@ test("native sessions enforce customer isolation, staff-only operations and same
     ).status(),
   ).toBe(200);
   await db.userRole.delete({
-    where: { userId_roleId: { userId: staff.userId, roleId: "support_agent" } },
+    where: { userId_roleId: { userId: staff.userId, roleId: "crm_staff" } },
   });
   for (const path of [
     `${customerPath(customer.customerId!)}/tickets`,
