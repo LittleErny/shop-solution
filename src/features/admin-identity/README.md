@@ -2,7 +2,7 @@
 
 Scope: Accounts, authentication, roles and permissions, and the staff back office. Products and offers belong to Marketplace; back-office product and moderation screens use Marketplace's interface.
 
-Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue and the sign-in helpers for Storefront's login pages are in place. Granting roles to users, email verification, password reset, SSO and 2FA follow.
+Status: Better Auth foundation is wired through src/server/auth.ts, src/server/db.ts and /api/auth/[...all]. Read docs/tech-stack.md for the handoff. The server-side permission check, the first permission catalogue, the sign-in helpers for Storefront's login pages, account and role administration at `/admin/users` and the first-admin CLI `pnpm identity:grant` are in place. Email verification, password reset, SSO and 2FA follow.
 
 Read ../../../docs/architecture.md and ../../../docs/coding-conventions.md.
 
@@ -94,13 +94,62 @@ Migrations `20261129120000_admin_identity_permission_catalog` and `2026113012000
 
 Seller access is not a role: it comes from `SellerMember`. Staff roles are granted only through an authorized operation, never at signup. Logistics and Marketing permissions are added once their names are agreed.
 
+### Accounts and roles (`/admin/users`)
+
+Staff list accounts and grant or revoke roles at `/admin/users`. Roles live only in `UserRole` / `RolePermission`; Better Auth's admin plugin and its role field are not used.
+
+| Who                             | May                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `users:read` (admin, auditor)   | Open the page, search accounts by email (20 per page)                      |
+| `+ roles:read` (admin, auditor) | See each account's roles                                                   |
+| `+ roles:assign` (admin)        | Grant and revoke roles. Without `roles:read` the controls stay hidden      |
+| Anyone else signed in           | "No access" on the page; every grant or revoke is refused with `forbidden` |
+| Not signed in                   | Redirect to `/login?next=%2Fadmin%2Fusers`                                 |
+
+Server operations (`server/index.ts`); each starts with `checkShopPermission` and takes the actor only from the session:
+
+| Operation                    | Input                | Result                                                                                                                                                                                              |
+| ---------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listUsers(headers, input)`  | `{ query?, page? }`  | `ok` with `users`, `total`, `page`, `pageSize`, `roles`, `canReadRoles`, `canAssignRoles`; or `unauthenticated`, `forbidden`, `invalid`, `unavailable`                                              |
+| `grantRole(headers, input)`  | `{ userId, roleId }` | `done` with `changed` (false when the grant already existed), `unauthenticated` (401), `forbidden` (403), `invalid` (400), `not_found` with `resource: "user" \| "role"` (404), `unavailable` (503) |
+| `revokeRole(headers, input)` | `{ userId, roleId }` | As `grantRole`, plus `last_role_admin` (409): the revoke would leave no account holding `roles:assign`. Nothing is changed.                                                                         |
+
+Rules:
+
+- A removed role stops applying on the account's next request, because `checkShopPermission` re-reads the grants.
+- The last holder of `roles:assign` cannot be removed, including by themselves. Role changes take a PostgreSQL advisory lock, so two admins revoking each other at once cannot both succeed.
+- Every grant or revoke attempt writes one JSON log line `admin_identity.role_change` with `actor` (`{ type: "user", userId }`, `userId: null` when refused before the session was known, or `{ type: "operator" }` for the CLI), `subjectUserId`, `roleId`, `action` (`grant` / `revoke`) and `outcome` (`granted`, `revoked`, `unchanged`, `forbidden`, `unauthenticated`, `invalid`, `not_found`, `last_role_admin`, `unavailable`). IDs only, no email. There is no audit table yet.
+
+### First admin (bootstrap CLI)
+
+No one can use `/admin/users` until an account holds `roles:assign`. Whoever operates the database grants the first role:
+
+```sh
+pnpm identity:grant <email> <role>    # e.g. pnpm identity:grant ops@example.org admin
+```
+
+- The account must exist (sign up first). The email is matched case-insensitively; the role must be in the catalogue.
+- It uses `DATABASE_URL` from the environment or `.env`. Run it only against a database you are authorized to change; for the shared database that is the maintainer.
+- Idempotent: it prints `Granted …` or `Unchanged: … already has role …` and exits 0. An unknown account or role exits 1, malformed input exits 2. Each run writes the audit line with `actor: { type: "operator" }`.
+- Further roles are granted on `/admin/users`, not with the CLI.
+
 ### External Identity adapter (transition)
 
 `readIdentitySession(request)` and `checkIdentityPermission(request, permission)` forward only the external `erp_access_token` cookie to `ADMIN_IDENTITY_API_URL` (`GET /auth/session`, `GET /auth/check`). They stay until each consumer has switched to `checkShopPermission`.
 
 ## Verification
 
-`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure) `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts) and `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers). Apply the migration to a disposable database with `pnpm db:deploy`.
+`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure), `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts), `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers) and `tests/role-admin.test.ts` (role changes and listing with the repository mocked: refused without `roles:assign`, forged actor, invalid input, unknown user or role, last holder, repeated grant, audit lines, CLI input). Apply the migration to a disposable database with `pnpm db:deploy`.
+
+`tests/role-admin.db.test.ts` checks the same rules against real PostgreSQL: grant `moderator` → `offers:approve` allowed, revoke → forbidden, no row changed when refused, the last `roles:assign` holder, the advisory lock and a repeated bootstrap grant. It is skipped unless `ADMIN_IDENTITY_TEST_DATABASE_URL` is set, and it **deletes every role grant** in that database, so point it only at a disposable local one:
+
+```sh
+docker run -d --rm --name shop-user-admin-pg -e POSTGRES_USER=shop -e POSTGRES_PASSWORD=shop \
+  -e POSTGRES_DB=shop_user_admin -p 127.0.0.1:55433:5432 postgres:17-alpine
+DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_user_admin pnpm db:deploy
+ADMIN_IDENTITY_TEST_DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_user_admin pnpm test role-admin
+docker stop shop-user-admin-pg
+```
 
 ## Ownership
 
