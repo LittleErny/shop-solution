@@ -95,7 +95,7 @@ Limitation: the form stays generic, but Better Auth's `/api/auth/sign-up/email` 
 
 ### Permission catalogue
 
-Migration `20261129120000_admin_identity_permission_catalog` inserts the original rows; the forward migration `20261130171000_crm_permission_catalog` adds the three ticket permissions. [`types/shop-permission.ts`](types/shop-permission.ts) lists the cumulative catalogue and a test keeps the migrations in sync. New permissions need a new migration and Admin & Identity review.
+Migration `20261129120000_admin_identity_permission_catalog` inserts the original rows. Migration `20261130120000_accounting_permissions` adds the accountant role and invoice permissions. Migration `20261130171000_crm_permission_catalog` adds the three ticket permissions. [`types/shop-permission.ts`](types/shop-permission.ts) lists the cumulative catalogue. Each new permission needs a new migration, an entry in the catalogue test's migration list, and Admin & Identity review. Names follow `<resource>:<action>`.
 
 | Role            | Permissions                                                                                |
 | --------------- | ------------------------------------------------------------------------------------------ |
@@ -103,8 +103,9 @@ Migration `20261129120000_admin_identity_permission_catalog` inserts the origina
 | `auditor`       | `users:read`, `roles:read`                                                                 |
 | `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write`    |
 | `support_agent` | `customers:read`, `customer_notes:write`, `tickets:read`, `tickets:write`, `tickets:reply` |
+| `accountant`    | `invoices:read`, `invoices:write`                                                          |
 
-Seller access is not a role: it comes from `SellerMember`. Logistics and Marketing permissions are added once their names are agreed.
+Seller access comes from `SellerMember`. Staff roles are granted only through an authorized operation and are unavailable at signup. Logistics and Marketing permissions are added once their names are agreed.
 
 ### External Identity adapter (transition)
 

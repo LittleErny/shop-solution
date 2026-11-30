@@ -1,14 +1,16 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { shopPermissions } from "../types/shop-permission";
 
 const directory = new URL("../../../../prisma/migrations/", import.meta.url);
-const migrations = readdirSync(directory)
-  .filter((name) => /^\d+_.*permission_catalog$/.test(name))
-  .sort()
-  .map((name) =>
-    readFileSync(new URL(`${name}/migration.sql`, directory), "utf8"),
-  );
+// List catalogue migrations in the order they apply.
+const migrations = [
+  "20261129120000_admin_identity_permission_catalog",
+  "20261130120000_accounting_permissions",
+  "20261130171000_crm_permission_catalog",
+].map((name) =>
+  readFileSync(new URL(`${name}/migration.sql`, directory), "utf8"),
+);
 
 function sections(table: string) {
   return migrations.flatMap((migration) => {
@@ -59,6 +61,14 @@ describe("permission catalogue", () => {
       grant.permission.startsWith("tickets:"),
     ))
       expect(grant.role).toBe("support_agent");
+  });
+
+  it("gives the accountant role exactly invoices:read and invoices:write", () => {
+    expect(
+      grants()
+        .filter((grant) => grant.role === "accountant")
+        .map((grant) => grant.permission),
+    ).toEqual(["invoices:read", "invoices:write"]);
   });
 
   it("uses <resource>:<action> names, no wildcards", () => {

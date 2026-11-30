@@ -13,9 +13,13 @@ export const shopPermissions = [
   "sellers:verify",
   "sellers:suspend",
   "products:write",
-  // CRM support
+  // Original CRM support grants
   "customers:read",
   "customer_notes:write",
+  // Accounting
+  "invoices:read",
+  "invoices:write",
+  // CRM ticket grants
   "tickets:read",
   "tickets:write",
   "tickets:reply",
