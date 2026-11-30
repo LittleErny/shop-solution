@@ -22,6 +22,7 @@ import {
   ShippingMethod,
 } from "@/features/storefront/types/checkout";
 import { roundMoney } from "@/features/storefront/utils/pricing";
+import { validateCouponWithMarketingApi } from "@/features/storefront/utils/marketing-api";
 import { getCountryIsoCode } from "@/features/storefront/utils/countries";
 
 function delay(ms: number): Promise<void> {
@@ -96,19 +97,50 @@ export function evaluateDiscountCode(
 }
 
 /**
- * Validates a discount code using local mock rules.
+ * Validates a discount code.
+ * Calls Marketing module API (contracts/marketing.yaml) when cart items are provided,
+ * or falls back to mock evaluation if the external service is unavailable.
  * Rejects when the service is unreachable in forced simulation (?simulate=discount-error).
  */
 export async function validateDiscountCode(
   code: string,
   subtotal: number,
   shippingCost = 0,
-  _items: CheckoutCartItem[] = [],
-  _customerId?: string | null,
-  _attributionToken?: string | null,
+  items: CheckoutCartItem[] = [],
+  customerId?: string | null,
+  attributionToken?: string | null,
 ): Promise<DiscountResult> {
   if (simulatedScenario() === "discount-error")
     throw new Error("Discount validation unavailable");
+
+  // If cart items are available, attempt validation against live Marketing API
+  if (items.length > 0) {
+    try {
+      const marketingResult = await validateCouponWithMarketingApi({
+        code,
+        items,
+        customerId,
+        attributionToken: attributionToken || undefined,
+        currency: "EUR",
+      });
+      return {
+        valid: marketingResult.valid,
+        reasonCode: marketingResult.reasonCode,
+        discountTotal: marketingResult.discountTotal,
+        currency: marketingResult.currency,
+        campaignId: marketingResult.campaignId,
+        appliedBy: marketingResult.appliedBy,
+        promotionId: marketingResult.promotionId,
+        promotion: marketingResult.promotion,
+        items: marketingResult.items,
+      };
+    } catch (error) {
+      console.warn(
+        "[Marketing Integration] Live API validation failed, falling back to mock rules:",
+        error,
+      );
+    }
+  }
 
   await delay(400);
   return evaluateDiscountCode(code, subtotal, shippingCost);
