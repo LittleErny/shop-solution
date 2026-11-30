@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const checkAccountingStaff = vi.fn();
 vi.mock("../server/session", () => ({ checkAccountingStaff }));
 
-const createInvoiceForPaidOrder = vi.fn();
+const receivePaidOrder = vi.fn();
 const listInvoices = vi.fn();
 const getInvoice = vi.fn();
 vi.mock("../server/services/invoices", () => ({
-  createInvoiceForPaidOrder,
+  receivePaidOrder,
   listInvoices,
   getInvoice,
 }));
@@ -36,12 +36,12 @@ describe("/api/v1/accounting/invoices", () => {
       );
       expect(response.status).toBe(status);
       expect((await response.json()).error.code).toBe(code);
-      expect(createInvoiceForPaidOrder).not.toHaveBeenCalled();
+      expect(receivePaidOrder).not.toHaveBeenCalled();
     },
   );
 
   it("creates the invoice and answers 201 with { data }", async () => {
-    createInvoiceForPaidOrder.mockResolvedValue({
+    receivePaidOrder.mockResolvedValue({
       ok: true,
       data: { invoiceId: "INV-1" },
     });
@@ -51,7 +51,7 @@ describe("/api/v1/accounting/invoices", () => {
     expect(response.status).toBe(201);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({ data: { invoiceId: "INV-1" } });
-    expect(createInvoiceForPaidOrder).toHaveBeenCalledWith({ a: 1 });
+    expect(receivePaidOrder).toHaveBeenCalledWith({ a: 1 });
   });
 
   it("answers 422 for a body that is not JSON", async () => {
@@ -59,11 +59,11 @@ describe("/api/v1/accounting/invoices", () => {
       new Request(base, { method: "POST", body: "{not json" }),
     );
     expect(response.status).toBe(422);
-    expect(createInvoiceForPaidOrder).not.toHaveBeenCalled();
+    expect(receivePaidOrder).not.toHaveBeenCalled();
   });
 
   it("passes errors on in the shared envelope", async () => {
-    createInvoiceForPaidOrder.mockResolvedValue({
+    receivePaidOrder.mockResolvedValue({
       ok: false,
       status: 422,
       code: "VALIDATION_ERROR",

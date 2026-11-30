@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  createInvoiceForPaidOrder,
+  receivePaidOrder,
   getInvoice,
   getInvoiceForOrder,
   listInvoices,
@@ -80,10 +80,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("createInvoiceForPaidOrder", () => {
+describe("receivePaidOrder", () => {
   it("posts the mapped order with the service token and returns the paid invoice", async () => {
     fetchMock.mockResolvedValue(answer(201, apiInvoice));
-    const result = await createInvoiceForPaidOrder(examplePaidOrder);
+    const result = await receivePaidOrder(examplePaidOrder);
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://accounting.test/invoices");
@@ -127,7 +127,7 @@ describe("createInvoiceForPaidOrder", () => {
   });
 
   it("answers 422 with field errors and calls nobody for an invalid order", async () => {
-    const result = await createInvoiceForPaidOrder({
+    const result = await receivePaidOrder({
       ...examplePaidOrder,
       payment: { ...examplePaidOrder.payment, amountMinor: 1 },
     });
@@ -152,7 +152,7 @@ describe("createInvoiceForPaidOrder", () => {
     fetchMock.mockResolvedValue(
       answer(status, { detail: message, error: { code, message } }),
     );
-    expect(await createInvoiceForPaidOrder(examplePaidOrder)).toEqual({
+    expect(await receivePaidOrder(examplePaidOrder)).toEqual({
       ok: false,
       status,
       code,
@@ -162,7 +162,7 @@ describe("createInvoiceForPaidOrder", () => {
 
   it("answers 503 when the Accounting service cannot be reached", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    expect(await createInvoiceForPaidOrder(examplePaidOrder)).toMatchObject({
+    expect(await receivePaidOrder(examplePaidOrder)).toMatchObject({
       ok: false,
       status: 503,
       code: "ACCOUNTING_UNAVAILABLE",
@@ -173,14 +173,14 @@ describe("createInvoiceForPaidOrder", () => {
     fetchMock.mockResolvedValue(
       answer(401, { error: { code: "UNAUTHENTICATED", message: "x" } }),
     );
-    const result = await createInvoiceForPaidOrder(examplePaidOrder);
+    const result = await receivePaidOrder(examplePaidOrder);
     expect(result).toMatchObject({ ok: false, status: 503 });
     if (!result.ok) expect(result.message).toContain("ACCOUNTING_API_TOKEN");
   });
 
   it("answers 502 when the service sends something unreadable", async () => {
     fetchMock.mockResolvedValue(answer(201, { invoice_id: 42 }));
-    expect(await createInvoiceForPaidOrder(examplePaidOrder)).toMatchObject({
+    expect(await receivePaidOrder(examplePaidOrder)).toMatchObject({
       ok: false,
       status: 502,
       code: "ACCOUNTING_BAD_RESPONSE",
@@ -190,7 +190,7 @@ describe("createInvoiceForPaidOrder", () => {
   it("sends no Authorization header when no token is configured", async () => {
     vi.stubEnv("ACCOUNTING_API_TOKEN", "");
     fetchMock.mockResolvedValue(answer(201, apiInvoice));
-    await createInvoiceForPaidOrder(examplePaidOrder);
+    await receivePaidOrder(examplePaidOrder);
     expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty(
       "Authorization",
     );

@@ -11,7 +11,7 @@ import { examplePaidOrder } from "../../utils/example-paid-order";
 const repo = "https://github.com/rohit4242/shop-solution/blob/main";
 
 const sections = [
-  { id: "handover", title: "Storefront hand-over" },
+  { id: "handover", title: "Paid-order hand-over" },
   { id: "fields", title: "What POST /invoices expects" },
   { id: "result", title: "What you get back" },
   { id: "rules", title: "VAT and totals" },
@@ -21,10 +21,11 @@ const sections = [
   { id: "contracts", title: "Contracts and agents" },
 ];
 
-const inProcessExample = `import { createInvoiceForPaidOrder } from "@/features/accounting/server";
+const inProcessExample = `import { receivePaidOrder } from "@/features/accounting/server";
 
-// In Storefront's server code, right after the Payment row is CONFIRMED:
-const result = await createInvoiceForPaidOrder(paidOrder);
+// In Storefront's server code, right after the Payment row is CONFIRMED.
+// Storefront only hands the paid order over; Accounting creates the invoice.
+const result = await receivePaidOrder(paidOrder);
 if (result.ok) {
   // result.data.invoiceId, e.g. "INV-cm4x0k2a90000abcd1234efgh"
 } else if (result.status === 409) {
@@ -257,17 +258,19 @@ export function AccountingDocs() {
           </ul>
         </nav>
 
-        <Section id="handover" title="Storefront hand-over (story steps f, k)">
+        <Section id="handover" title="Paid-order hand-over (story steps f, k)">
           <p>
-            Storefront owns checkout, orders and payments. Once a{" "}
-            <code>Payment</code> is <code>CONFIRMED</code>, Storefront sends
-            Accounting the order and the payment. Accounting checks everything
-            first, then creates the invoice and books the payment in one step,
-            so an invoice is never half made.
+            Storefront owns checkout, orders and payments; Accounting owns
+            invoices. Storefront never creates an invoice. Once a{" "}
+            <code>Payment</code> is <code>CONFIRMED</code>, Storefront tells
+            Accounting the order is paid by handing over the order and the
+            payment. Accounting checks everything first, then creates the
+            invoice and books the payment in one step, so an invoice is never
+            half made.
           </p>
           <p>
-            Inside the shared app, call the server function. No HTTP or token is
-            needed:
+            The hand-over is one call to a server function inside the shared
+            app. No HTTP or token is needed:
           </p>
           <Code>{inProcessExample}</Code>
           <p>
@@ -375,8 +378,10 @@ export function AccountingDocs() {
             <li>
               In the root <code>.env</code>:{" "}
               <code>ACCOUNTING_DEMO_MODE=&quot;true&quot;</code> for the local
-              demo, or <code>ACCOUNTING_STAFF_EMAILS</code> for signed-in staff.{" "}
-              <code>ACCOUNTING_API_URL</code> defaults to{" "}
+              demo, or <code>ACCOUNTING_STAFF_EMAILS</code> for signed-in staff
+              (until the <code>accountant</code> role with{" "}
+              <code>invoices:read</code> / <code>invoices:write</code> is
+              merged). <code>ACCOUNTING_API_URL</code> defaults to{" "}
               <code>http://127.0.0.1:8003</code>.
             </li>
             <li>

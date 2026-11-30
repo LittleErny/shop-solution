@@ -4,7 +4,7 @@
 
 Owned by the Accounting team (Mamoun Mourad, Youssef Mohamed, Mohamed Aqel): invoices with German VAT, payments booked against invoices, Marketplace commission, credit notes for returns, and the shipment request to Logistics after payment. Accounting never moves real money. See the [team directory](../../../docs/team-ownership.md).
 
-Storefront owns checkout, orders and payments. Once a payment is `CONFIRMED`, Storefront sends Accounting the paid order, and Accounting creates the invoice and books the payment in one step (story steps f and k).
+Storefront owns checkout, orders and payments; Accounting owns invoices. Storefront creates no invoice: once a payment is `CONFIRMED`, it hands the paid order to Accounting, and Accounting creates the invoice and books the payment in one step (story steps f and k).
 
 | Part                        | Where                                                                                                                                                                                                                                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@ Storefront owns checkout, orders and payments. Once a payment is `CONFIRMED`, St
 | Service contract            | [api/stufe4/openapi.yaml](api/stufe4/openapi.yaml) **0.5.0** ([changelog](api/stufe4/CHANGELOG.md)).                                                                                                                                                                    |
 | MCP server, agents, records | `api/stufe4/`, `api/stufe6/`, and the course records of weeks 4 to 8 in `api/docs/` and `api/specs/`.                                                                                                                                                                   |
 
-Decided by Accounting ([decisions](api/docs/session8/decisions.md)):
+Decided by Accounting:
 
 - any order ID works: `ORD-…` or the shared database's cuid; payments likewise (`PAY-…` or `Payment.id`);
 - the invoice's VAT is binding: checkout's per-line VAT and order totals are checked against it;
@@ -23,7 +23,7 @@ Decided by Accounting ([decisions](api/docs/session8/decisions.md)):
 
 Still open, outside Accounting:
 
-- `accounting:invoices:read` and `accounting:invoices:write` in Admin & Identity's permission catalogue (until then: `ACCOUNTING_STAFF_EMAILS`);
+- Admin & Identity's `invoices:read` / `invoices:write` with the `accountant` role (their PR #49); until it is merged: `ACCOUNTING_STAFF_EMAILS`;
 - the seller's commission rate as a `Seller` field (Marketplace).
 
 ## Run locally
@@ -35,7 +35,7 @@ Still open, outside Accounting:
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `ACCOUNTING_API_URL`               | The Accounting service; default `http://127.0.0.1:8003`.                                                       |
 | `ACCOUNTING_API_TOKEN`             | Service token, the same random value as in the service's `.env`. Never commit it.                              |
-| `ACCOUNTING_STAFF_EMAILS`          | Interim: signed-in emails that may use the invoice workspace and routes, until the permissions exist.          |
+| `ACCOUNTING_STAFF_EMAILS`          | Interim: signed-in emails that may use the invoice workspace and routes, until the `accountant` role exists.   |
 | `ACCOUNTING_DEMO_MODE`             | `true` opens the workspace without a login and shows the demo button. Ignored when `NODE_ENV` is `production`. |
 
 | Variable (`api/.env`, service)                              | Purpose                                                                                                                                   |
@@ -44,21 +44,21 @@ Still open, outside Accounting:
 | `ACCOUNTING_API_TOKEN`                                      | The service token for `token` mode.                                                                                                       |
 | `ACCOUNTING_ENABLE_RESET`                                   | `1` enables `POST /reset` (test and demo systems only; `start.py` sets it).                                                               |
 | `ADMIN_IDENTITY_API_URL`                                    | Admin & Identity base URL for `GET /auth/check` (`identity` mode).                                                                        |
-| `ACCOUNTING_READ_PERMISSION`, `ACCOUNTING_WRITE_PERMISSION` | Defaults `accounting:invoices:read`, `accounting:invoices:write` (`identity` mode).                                                       |
+| `ACCOUNTING_READ_PERMISSION`, `ACCOUNTING_WRITE_PERMISSION` | Defaults `accounting:invoices:read`, `accounting:invoices:write`; set them to `invoices:read`, `invoices:write` (`identity` mode).        |
 | `LOGISTICS_API_URL`, `LOGISTICS_API_TOKEN`                  | The Logistics API and Accounting's service token for `POST /shipments`.                                                                   |
 
 ## Public contract
 
 **In the shared app** ([contract/openapi.yaml](contract/openapi.yaml), field names of the shared Prisma schema, money in cents with VAT included):
 
-| Interface                                                                  | Who uses it                     | What it does                                                                                                                            |
-| -------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `createInvoiceForPaidOrder(paidOrder)` from `@/features/accounting/server` | Storefront, after payment       | Checks the paid order, creates the invoice and books the payment in one step. `{ ok, data }` or `{ ok: false, status, code, message }`. |
-| `POST /api/v1/accounting/invoices`                                         | Accounting staff, tools         | The same over HTTP. 201; 409 already invoiced; 422 invalid or totals differ; 503 service down.                                          |
-| `getInvoiceForOrder(orderId)`, `GET /api/v1/accounting/invoices?orderId=`  | Storefront's order page, step o | The invoice of one order; 404 / empty list = none (step l).                                                                             |
-| `getInvoice(invoiceId)`, `GET /api/v1/accounting/invoices/{invoiceId}`     | CRM, Storefront                 | Lines, payments with reference, seller payouts, shipment state.                                                                         |
-| `listInvoices({ customerId, paymentStatus })`                              | CRM, Analytics                  | Invoice summaries.                                                                                                                      |
-| `paidOrderSchema`, `examplePaidOrder`, types from `@/features/accounting`  | Storefront                      | Client-safe: the exact rules and the documented example.                                                                                |
+| Interface                                                                 | Who uses it                     | What it does                                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `receivePaidOrder(paidOrder)` from `@/features/accounting/server`         | Storefront, after payment       | The hand-over: Storefront passes the paid order; Accounting checks it, creates the invoice and books the payment in one step. `{ ok, data }` or `{ ok: false, status, code, message }`. |
+| `POST /api/v1/accounting/invoices`                                        | Accounting staff, tools         | The same over HTTP. 201; 409 already invoiced; 422 invalid or totals differ; 503 service down.                                                                                          |
+| `getInvoiceForOrder(orderId)`, `GET /api/v1/accounting/invoices?orderId=` | Storefront's order page, step o | The invoice of one order; 404 / empty list = none (step l).                                                                                                                             |
+| `getInvoice(invoiceId)`, `GET /api/v1/accounting/invoices/{invoiceId}`    | CRM, Storefront                 | Lines, payments with reference, seller payouts, shipment state.                                                                                                                         |
+| `listInvoices({ customerId, paymentStatus })`                             | CRM, Analytics                  | Invoice summaries.                                                                                                                                                                      |
+| `paidOrderSchema`, `examplePaidOrder`, types from `@/features/accounting` | Storefront                      | Client-safe: the exact rules and the documented example.                                                                                                                                |
 
 The paid order: `orderId`, `customerId`, `currency`, `lines[]` (`orderLineId`, `productName`, `variantLabel`, `quantity`, `unitPriceMinor`, `taxRateBasisPoints`, optional `taxMinor`, `discountMinor`, `promotionId`, `sellerId`, `commissionBasisPoints`), `shippingMinor`, `shippingMethod`, optional `shippingAddress`, `totals` (`taxTotalMinor`, `grandTotalMinor`) and `payment` (`paymentId`, `status: CONFIRMED`, `amountMinor`, `provider`, `providerReference`, `confirmedAt`). The full example is on `/docs/accounting`.
 
@@ -72,7 +72,7 @@ The paid order: `orderId`, `customerId`, `currency`, `lines[]` (`orderLineId`, `
 
 **Accounting service** ([api/stufe4/openapi.yaml](api/stufe4/openapi.yaml) 0.5.0, base URL `http://localhost:8003`, snake_case): `POST /invoices` (with `payment` and `totals` since 0.5.0), `POST /invoices/{invoice_id}/payments`, `GET /invoices`, `GET /invoices/{invoice_id}`, `POST /invoices/{invoice_id}/credit-notes`, `POST /invoices/{invoice_id}/shipment`, `POST /reset`, `GET /health`. The MCP server in `api/stufe4/` exposes the same operations to agents.
 
-**Authorization.** The workspace and routes need an Accounting staff session (interim allowlist; target `checkShopPermission` with `accounting:invoices:read` / `accounting:invoices:write`). `createInvoiceForPaidOrder` is a server function: Storefront calls it from its own server code after confirming the payment. The service accepts only the app's service token in `token` mode.
+**Authorization.** The workspace and routes need an Accounting staff session (interim allowlist; target `checkShopPermission` with `invoices:read` / `invoices:write`, Admin & Identity's #49). `receivePaidOrder` is a server function: Storefront calls it from its own server code after confirming the payment, to hand the order over; it creates nothing itself. The service accepts only the app's service token in `token` mode.
 
 **Errors.** The shared envelope `{ "error": { "code", "message", "fieldErrors"? } }`.
 

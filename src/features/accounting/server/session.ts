@@ -2,9 +2,9 @@ import "server-only";
 
 // Who may see and create invoices in the shared app.
 // - Staff: a Better Auth session whose email is in ACCOUNTING_STAFF_EMAILS. Interim, like
-//   Logistics and Marketplace, until Admin & Identity adds accounting:invoices:read and
-//   accounting:invoices:write to the permission catalogue; then this becomes
-//   checkShopPermission(headers, "accounting:invoices:read").
+//   Logistics and Marketplace, until Admin & Identity's #49 (invoices:read, invoices:write,
+//   role accountant) is merged; then this becomes
+//   checkShopPermission(headers, "invoices:read") / "invoices:write".
 // - Demo: ACCOUNTING_DEMO_MODE="true" opens the invoice page without a login for the local
 //   demo. Ignored when NODE_ENV is "production", so a deployment can never be left open.
 // Never trust a browser-supplied role: the decision is made here, on the server.

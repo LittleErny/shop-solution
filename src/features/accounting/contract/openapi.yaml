@@ -4,16 +4,17 @@ info:
   version: 1.0.0
   summary: Paid order in, invoice out. Routes under /api/v1/accounting.
   description: |
-    Storefront owns checkout, orders and payments. Once a `Payment` is `CONFIRMED` it
-    sends Accounting the order and the payment; Accounting checks them, creates the
-    invoice with German VAT and books the payment in one step.
+    Storefront owns checkout, orders and payments; Accounting owns invoices. Storefront
+    creates no invoice: once a `Payment` is `CONFIRMED` it hands the paid order (order and
+    payment) to Accounting, which checks them, creates the invoice with German VAT and
+    books the payment in one step.
 
-    Inside the shared app, call `createInvoiceForPaidOrder(paidOrder)` from
+    Inside the shared app, Storefront hands over with `receivePaidOrder(paidOrder)` from
     `@/features/accounting/server` with the same body; it returns
     `{ ok: true, data }` or `{ ok: false, status, code, message, fieldErrors? }`.
     The HTTP routes below need a signed-in Accounting staff member (interim:
-    `ACCOUNTING_STAFF_EMAILS`, until Admin & Identity adds `accounting:invoices:read`
-    and `accounting:invoices:write`).
+    `ACCOUNTING_STAFF_EMAILS`, until Admin & Identity's `invoices:read` and
+    `invoices:write` with the `accountant` role are merged).
 
     Conventions: field names follow the shared Prisma schema; money is int cents with
     VAT included; only `EUR`. The invoice is the binding tax document: VAT per line
@@ -24,7 +25,8 @@ info:
     (`src/features/accounting/api/stufe4/openapi.yaml`, 0.5.0), which this app calls
     with a service token.
 
-    Changelog: 1.0.0 (week 8) first version.
+    Changelog: 1.0.0 (week 8) first version. Operation `receivePaidOrder` (named
+    after Storefront's review on #47: Storefront hands over, Accounting creates).
 servers:
   - url: http://localhost:3000
     description: The shared Next.js app, local
@@ -36,8 +38,8 @@ paths:
   /api/v1/accounting/invoices:
     post:
       tags: [invoices]
-      operationId: createInvoiceForPaidOrder
-      summary: Turn a paid order into a paid invoice (story steps f, k)
+      operationId: receivePaidOrder
+      summary: Hand a paid order to Accounting, which creates the paid invoice (story steps f, k)
       description: |
         Everything is checked first; on any error nothing is created. A second call for
         the same order, or with a payment already booked, answers 409: after a retry,

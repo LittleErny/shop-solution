@@ -2,7 +2,7 @@ import "server-only";
 
 // Accounting's public server interface. Other modules import only from here.
 export {
-  createInvoiceForPaidOrder,
+  receivePaidOrder,
   getInvoice,
   getInvoiceForOrder,
   listInvoices,

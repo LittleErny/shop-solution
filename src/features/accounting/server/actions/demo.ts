@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { demoPaidOrder } from "../../utils/example-paid-order";
-import { createInvoiceForPaidOrder } from "../services/invoices";
+import { receivePaidOrder } from "../services/invoices";
 import { checkAccountingStaff, isDemoMode } from "../session";
 
 export type DemoOrderState =
@@ -14,7 +14,7 @@ export type DemoOrderState =
 /**
  * The invoice page's "Receive a paid order" button: plays Storefront's part for the demo
  * (story steps f and k) by sending a freshly paid example order through the same
- * createInvoiceForPaidOrder that Storefront calls. Only in demo mode, and only for an
+ * receivePaidOrder that Storefront calls. Only in demo mode, and only for an
  * allowed user.
  */
 export async function receiveDemoPaidOrder(
@@ -31,7 +31,7 @@ export async function receiveDemoPaidOrder(
   if (!access.ok)
     return { kind: "error", message: "You may not create invoices." };
 
-  const result = await createInvoiceForPaidOrder(demoPaidOrder());
+  const result = await receivePaidOrder(demoPaidOrder());
   if (!result.ok) return { kind: "error", message: result.message };
   revalidatePath("/accounting/invoices");
   return {

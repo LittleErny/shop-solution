@@ -39,16 +39,17 @@ function invalid(error: z.ZodError): AccountingResult<never> {
 }
 
 /**
- * Story steps f and k: Storefront calls this once the payment is CONFIRMED. Accounting
- * checks the order, creates the invoice (VAT per line, the invoice is binding) and books
- * the payment in one step. Nothing is created when anything is wrong.
+ * Story steps f and k: Storefront tells Accounting that an order is paid (payment
+ * CONFIRMED) by handing over the order and the payment. Storefront creates no invoice:
+ * Accounting checks the order, creates the invoice (VAT per line, the invoice is binding)
+ * and books the payment in one step. Nothing is created when anything is wrong.
  *
  * Results: ok with the paid invoice; 422 invalid order or totals/VAT/amount differ from
  * the invoice; 409 the order already has an invoice or the payment was already booked
  * (safe to treat as "done" after a retry: read it with getInvoiceForOrder); 503 Accounting
  * is not reachable (retry later; the payment stays confirmed).
  */
-export async function createInvoiceForPaidOrder(
+export async function receivePaidOrder(
   input: unknown,
 ): Promise<AccountingResult<Invoice>> {
   const parsed = paidOrderSchema.safeParse(input);

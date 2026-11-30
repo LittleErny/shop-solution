@@ -3,7 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { AccountingResult } from "../../types/invoice";
 import {
-  createInvoiceForPaidOrder,
+  receivePaidOrder,
   getInvoice,
   listInvoices,
 } from "../services/invoices";
@@ -12,7 +12,7 @@ import { checkAccountingStaff } from "../session";
 // /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml)
 //   success: { "data": ... }
 //   error:   { "error": { "code", "message", "fieldErrors"? } }  (the shared envelope)
-// Storefront's own server code calls createInvoiceForPaidOrder directly instead.
+// Storefront hands over paid orders in-process with receivePaidOrder instead.
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -20,7 +20,7 @@ const ACCESS = {
   401: ["UNAUTHENTICATED", "Sign in with the shared shop login."],
   403: [
     "FORBIDDEN",
-    "This account may not work with invoices (ACCOUNTING_STAFF_EMAILS).",
+    "This account may not work with invoices (Accounting staff only).",
   ],
   503: ["IDENTITY_UNAVAILABLE", "The login cannot be checked right now."],
 } as const;
@@ -77,7 +77,7 @@ export function createInvoiceHandler(request: Request) {
     } catch {
       return fail(422, "VALIDATION_ERROR", "The body is not valid JSON.");
     }
-    return respond(await createInvoiceForPaidOrder(body), 201);
+    return respond(await receivePaidOrder(body), 201);
   });
 }
 
