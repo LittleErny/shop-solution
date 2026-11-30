@@ -108,18 +108,19 @@ There is no HTTP lookup of another user's `customerId`; add one (gated by `custo
 
 ### Permission catalogue
 
-Migration `20261129120000_admin_identity_permission_catalog` inserts the first rows below; `20261130120000_admin_identity_crm_ticket_permissions` adds `tickets:read`, `tickets:write` and `tickets:reply` for CRM. [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+Migration `20261129120000_admin_identity_permission_catalog` inserts the first rows below; `20261130120000_accounting_permissions` adds `invoices:read` and `invoices:write` for Accounting; `20261130120000_admin_identity_crm_ticket_permissions` adds `tickets:read`, `tickets:write` and `tickets:reply` for CRM. [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration, an entry in that test's migration list, and Admin & Identity review. Names follow `<resource>:<action>`.
 
 | Permissions                                                                             | Owning module of the resource |
 | --------------------------------------------------------------------------------------- | ----------------------------- |
 | `users:read`, `roles:read`, `roles:assign`                                              | Admin & Identity              |
 | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` | Marketplace                   |
 | `customers:read`, `customer_notes:write`                                                | CRM                           |
+| `invoices:read`, `invoices:write`                                                       | Accounting                    |
 | `tickets:read`, `tickets:write`, `tickets:reply`                                        | CRM                           |
 
 The tickets themselves (model, pages, APIs) belong to CRM; Admin & Identity adds only the permission names and the grants. CRM checks them with `checkShopPermission` or `GET /api/v1/identity/check`.
 
-Roles of the first migration:
+Roles of the first migration and the accounting migration:
 
 | Role            | Permissions                                                                             |
 | --------------- | --------------------------------------------------------------------------------------- |
@@ -127,8 +128,9 @@ Roles of the first migration:
 | `auditor`       | `users:read`, `roles:read`                                                              |
 | `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` |
 | `support_agent` | `customers:read`, `customer_notes:write`                                                |
+| `accountant`    | `invoices:read`, `invoices:write`                                                       |
 
-Seller access is not a role: it comes from `SellerMember`.
+Seller access is not a role: it comes from `SellerMember`. Staff roles are granted only through an authorized operation, never at signup. Logistics and Marketing permissions are added once their names are agreed.
 
 ### Staff roles per module
 

@@ -17,15 +17,17 @@ const migration = readMigration(
 const staffRoles = readMigration(
   "20261130090000_admin_identity_module_staff_roles",
 );
+const accounting = readMigration("20261130120000_accounting_permissions");
 const crmTickets = readMigration(
   "20261130120000_admin_identity_crm_ticket_permissions",
 );
-// In the order they are applied.
-const permissionMigrations = [migration, crmTickets];
-const grantMigrations = [migration, staffRoles, crmTickets];
+// In the order Prisma applies them (by folder name). Add each new one here.
+const permissionMigrations = [migration, accounting, crmTickets];
+const grantMigrations = [migration, staffRoles, accounting, crmTickets];
 
 function section(table: string, sql = migration) {
   const start = sql.indexOf(`INSERT INTO "${table}"`);
+  if (start < 0) return "";
   return sql.slice(start, sql.indexOf("ON CONFLICT", start));
 }
 
@@ -57,6 +59,10 @@ describe("permission catalogue", () => {
     expect(granted.length).toBeGreaterThan(0);
     for (const { permission } of granted)
       expect(shopPermissions).toContain(permission);
+  });
+
+  it("gives the accountant role exactly invoices:read and invoices:write", () => {
+    expect(grantsOf("accountant")).toEqual(["invoices:read", "invoices:write"]);
   });
 
   it("gives crm_staff the customer and ticket permissions CRM agreed", () => {
