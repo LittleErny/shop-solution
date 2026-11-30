@@ -378,10 +378,10 @@ export function AccountingDocs() {
             <li>
               In the root <code>.env</code>:{" "}
               <code>ACCOUNTING_DEMO_MODE=&quot;true&quot;</code> for the local
-              demo, or <code>ACCOUNTING_STAFF_EMAILS</code> for signed-in staff
-              (until the <code>accountant</code> role with{" "}
-              <code>invoices:read</code> / <code>invoices:write</code> is
-              merged). <code>ACCOUNTING_API_URL</code> defaults to{" "}
+              demo. Otherwise sign in with an account that has the{" "}
+              <code>accountant</code> role (<code>invoices:read</code>,{" "}
+              <code>invoices:write</code>), granted on <code>/admin/users</code>
+              . <code>ACCOUNTING_API_URL</code> defaults to{" "}
               <code>http://127.0.0.1:8003</code>.
             </li>
             <li>

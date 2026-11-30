@@ -21,7 +21,7 @@ import { ReceiveDemoOrder } from "./receive-demo-order";
 
 const ACCESS_MESSAGES = {
   401: "Sign in with the shared shop login to see invoices.",
-  403: "Your account may not see invoices. Ask the Accounting team to add your email to ACCOUNTING_STAFF_EMAILS.",
+  403: "Your account may not see invoices. Ask an administrator for the accountant role.",
   503: "Your login cannot be checked right now. Reload the page in a moment.",
 };
 
@@ -39,7 +39,7 @@ export async function InvoicesScreen({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const access = await checkAccountingStaff(await headers());
+  const access = await checkAccountingStaff(await headers(), "invoices:read");
   const search: Search = {
     orderId: single(searchParams.orderId),
     invoice: single(searchParams.invoice),

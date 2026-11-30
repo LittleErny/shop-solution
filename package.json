@@ -15,10 +15,16 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "identity:grant": "node --env-file-if-exists=.env --conditions=react-server --import tsx scripts/identity-grant.ts",
+    "identity:reset": "node --env-file-if-exists=.env --conditions=react-server --import tsx scripts/identity-reset.ts",
     "postinstall": "prisma generate",
     "contract:export": "node --conditions=react-server --import tsx scripts/export-search-contract.ts",
     "contract:check": "node --conditions=react-server --import tsx scripts/export-search-contract.ts --check",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:crm": "vitest run src/features/crm src/features/admin-identity/tests tests/crm-reset.test.ts tests/crm-demo.test.ts",
+    "test:crm:reset": "node scripts/reset-crm.mjs",
+    "test:crm:e2e": "playwright test --config=playwright.crm.config.ts",
+    "demo:crm": "node scripts/demo-crm.mjs"
   },
   "keywords": [],
   "author": "",

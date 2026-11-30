@@ -52,6 +52,10 @@ describe("/api/v1/accounting/invoices", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({ data: { invoiceId: "INV-1" } });
     expect(receivePaidOrder).toHaveBeenCalledWith({ a: 1 });
+    expect(checkAccountingStaff).toHaveBeenCalledWith(
+      expect.any(Headers),
+      "invoices:write",
+    );
   });
 
   it("answers 422 for a body that is not JSON", async () => {
@@ -89,6 +93,10 @@ describe("/api/v1/accounting/invoices", () => {
       new Request(`${base}?orderId=ORD-1&customerId=&evil=1`),
     );
     expect(listInvoices).toHaveBeenCalledWith({ orderId: "ORD-1" });
+    expect(checkAccountingStaff).toHaveBeenCalledWith(
+      expect.any(Headers),
+      "invoices:read",
+    );
   });
 
   it("reads one invoice by its decoded ID", async () => {

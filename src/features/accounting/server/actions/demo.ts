@@ -27,7 +27,7 @@ export async function receiveDemoPaidOrder(
       message:
         "The demo order is only available in demo mode (ACCOUNTING_DEMO_MODE).",
     };
-  const access = await checkAccountingStaff(await headers());
+  const access = await checkAccountingStaff(await headers(), "invoices:write");
   if (!access.ok)
     return { kind: "error", message: "You may not create invoices." };
 

@@ -23,7 +23,6 @@ Decided by Accounting:
 
 Still open, outside Accounting:
 
-- Admin & Identity's `invoices:read` / `invoices:write` with the `accountant` role (their PR #49); until it is merged: `ACCOUNTING_STAFF_EMAILS`;
 - the seller's commission rate as a `Seller` field (Marketplace).
 
 ## Run locally
@@ -35,7 +34,6 @@ Still open, outside Accounting:
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `ACCOUNTING_API_URL`               | The Accounting service; default `http://127.0.0.1:8003`.                                                       |
 | `ACCOUNTING_API_TOKEN`             | Service token, the same random value as in the service's `.env`. Never commit it.                              |
-| `ACCOUNTING_STAFF_EMAILS`          | Interim: signed-in emails that may use the invoice workspace and routes, until the `accountant` role exists.   |
 | `ACCOUNTING_DEMO_MODE`             | `true` opens the workspace without a login and shows the demo button. Ignored when `NODE_ENV` is `production`. |
 
 | Variable (`api/.env`, service)                              | Purpose                                                                                                                                   |
@@ -72,7 +70,7 @@ The paid order: `orderId`, `customerId`, `currency`, `lines[]` (`orderLineId`, `
 
 **Accounting service** ([api/stufe4/openapi.yaml](api/stufe4/openapi.yaml) 0.5.0, base URL `http://localhost:8003`, snake_case): `POST /invoices` (with `payment` and `totals` since 0.5.0), `POST /invoices/{invoice_id}/payments`, `GET /invoices`, `GET /invoices/{invoice_id}`, `POST /invoices/{invoice_id}/credit-notes`, `POST /invoices/{invoice_id}/shipment`, `POST /reset`, `GET /health`. The MCP server in `api/stufe4/` exposes the same operations to agents.
 
-**Authorization.** The workspace and routes need an Accounting staff session (interim allowlist; target `checkShopPermission` with `invoices:read` / `invoices:write`, Admin & Identity's #49). `receivePaidOrder` is a server function: Storefront calls it from its own server code after confirming the payment, to hand the order over; it creates nothing itself. The service accepts only the app's service token in `token` mode.
+**Authorization.** The workspace and routes use Admin & Identity's `checkShopPermission`: viewing needs `invoices:read`, creating needs `invoices:write`. Staff get both through the `accountant` role (granted on `/admin/users`, see the [permission catalogue](../admin-identity/README.md#permission-catalogue)); customers never hold them. `receivePaidOrder` is a server function: Storefront calls it from its own server code after confirming the payment, to hand the order over; it creates nothing itself. The service accepts only the app's service token in `token` mode.
 
 **Errors.** The shared envelope `{ "error": { "code", "message", "fieldErrors"? } }`.
 
@@ -81,7 +79,7 @@ The paid order: `orderId`, `customerId`, `currency`, `lines[]` (`orderLineId`, `
 | 422       | `VALIDATION_ERROR`              | Invalid field, or VAT, totals or the paid amount differ from the invoice; nothing created |
 | 409       | `CONFLICT`                      | The order already has an invoice, or the payment was already booked                       |
 | 404       | `NOT_FOUND`                     | Unknown invoice                                                                           |
-| 401 / 403 | `UNAUTHENTICATED` / `FORBIDDEN` | Not signed in, or not Accounting staff                                                    |
+| 401 / 403 | `UNAUTHENTICATED` / `FORBIDDEN` | Not signed in, or without `invoices:read` / `invoices:write`                              |
 | 503       | `ACCOUNTING_UNAVAILABLE`        | The service is down or refused the app's token                                            |
 | 502       | `ACCOUNTING_BAD_RESPONSE`       | The service sent an answer the app cannot read                                            |
 
@@ -115,7 +113,7 @@ Consumers are Storefront, CRM and Analytics (invoice reads).
 
 | Command                                            | Covers                                                                                                                                                               |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test` (`src/features/accounting/tests/`)     | Paid-order rules, mapping to the service, service client (token, errors, unreachable), staff check and demo switch, API routes                                       |
+| `pnpm test` (`src/features/accounting/tests/`)     | Paid-order rules, mapping to the service, service client (token, errors, unreachable), permission check and demo switch, API routes                                  |
 | `pnpm lint`, `pnpm typecheck`                      | The Next.js part                                                                                                                                                     |
 | `python -m pytest` (from `api/`; not in CI yet)    | Rules (VAT, pack price, promotion discount, order and payment IDs, binding VAT and totals, commission, paid order in one call), API, token mode, reset, MCP, secrets |
 | `python -m pytest frontend/tests`                  | Playwright, the week 6 invoice pages                                                                                                                                 |

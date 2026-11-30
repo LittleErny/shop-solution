@@ -7,7 +7,7 @@ import {
   getInvoice,
   listInvoices,
 } from "../services/invoices";
-import { checkAccountingStaff } from "../session";
+import { checkAccountingStaff, type AccountingPermission } from "../session";
 
 // /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml)
 //   success: { "data": ... }
@@ -20,7 +20,7 @@ const ACCESS = {
   401: ["UNAUTHENTICATED", "Sign in with the shared shop login."],
   403: [
     "FORBIDDEN",
-    "This account may not work with invoices (Accounting staff only).",
+    "This account lacks the invoice permission (accountant role).",
   ],
   503: ["IDENTITY_UNAVAILABLE", "The login cannot be checked right now."],
 } as const;
@@ -46,8 +46,12 @@ function respond<T>(result: AccountingResult<T>, successStatus = 200) {
   return fail(result.status, result.code, result.message, result.fieldErrors);
 }
 
-async function asStaff(request: Request, run: () => Promise<Response>) {
-  const access = await checkAccountingStaff(request.headers);
+async function asStaff(
+  request: Request,
+  permission: AccountingPermission,
+  run: () => Promise<Response>,
+) {
+  const access = await checkAccountingStaff(request.headers, permission);
   if (!access.ok) {
     const [code, message] = ACCESS[access.status];
     return fail(access.status, code, message);
@@ -57,7 +61,7 @@ async function asStaff(request: Request, run: () => Promise<Response>) {
 
 // GET /api/v1/accounting/invoices?orderId=&customerId=&paymentStatus=
 export function listInvoicesHandler(request: Request) {
-  return asStaff(request, async () => {
+  return asStaff(request, "invoices:read", async () => {
     const params = new URL(request.url).searchParams;
     const filter = Object.fromEntries(
       ["orderId", "customerId", "paymentStatus"]
@@ -70,7 +74,7 @@ export function listInvoicesHandler(request: Request) {
 
 // POST /api/v1/accounting/invoices   body: the paid order (paid-order.schema.ts)
 export function createInvoiceHandler(request: Request) {
-  return asStaff(request, async () => {
+  return asStaff(request, "invoices:write", async () => {
     let body: unknown;
     try {
       body = await request.json();
@@ -85,7 +89,7 @@ type IdContext = { params: Promise<{ invoiceId: string }> };
 
 // GET /api/v1/accounting/invoices/{invoiceId}
 export function getInvoiceHandler(request: Request, context: IdContext) {
-  return asStaff(request, async () => {
+  return asStaff(request, "invoices:read", async () => {
     const { invoiceId } = await context.params;
     let id = invoiceId;
     try {
