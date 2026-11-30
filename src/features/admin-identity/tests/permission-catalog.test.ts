@@ -17,29 +17,64 @@ const migration = readMigration(
 const staffRoles = readMigration(
   "20261130090000_admin_identity_module_staff_roles",
 );
+const crmTickets = readMigration(
+  "20261130120000_admin_identity_crm_ticket_permissions",
+);
+// In the order they are applied.
+const permissionMigrations = [migration, crmTickets];
+const grantMigrations = [migration, staffRoles, crmTickets];
 
 function section(table: string, sql = migration) {
   const start = sql.indexOf(`INSERT INTO "${table}"`);
   return sql.slice(start, sql.indexOf("ON CONFLICT", start));
 }
 
+function grants(sql: string) {
+  return [
+    ...section("role_permission", sql).matchAll(/\('([^']+)', '([^']+)'\)/g),
+  ].map(([, roleId, permission]) => ({ roleId, permission }));
+}
+
+function grantsOf(roleId: string) {
+  return grantMigrations
+    .flatMap(grants)
+    .filter((grant) => grant.roleId === roleId)
+    .map((grant) => grant.permission);
+}
+
 describe("permission catalogue", () => {
-  it("lists exactly the permissions the migration inserts", () => {
-    const inserted = [...section("permission").matchAll(/\('([^']+)'\)/g)].map(
-      (match) => match[1],
+  it("lists exactly the permissions the migrations insert", () => {
+    const inserted = permissionMigrations.flatMap((sql) =>
+      [...section("permission", sql).matchAll(/\('([^']+)'\)/g)].map(
+        (match) => match[1],
+      ),
     );
     expect(inserted).toEqual([...shopPermissions]);
   });
 
   it("grants roles only permissions from the catalogue", () => {
-    const granted = [migration, staffRoles].flatMap((sql) =>
-      [
-        ...section("role_permission", sql).matchAll(/\('[^']+', '([^']+)'\)/g),
-      ].map((match) => match[1]),
-    );
+    const granted = grantMigrations.flatMap(grants);
     expect(granted.length).toBeGreaterThan(0);
-    for (const permission of granted)
+    for (const { permission } of granted)
       expect(shopPermissions).toContain(permission);
+  });
+
+  it("gives crm_staff the customer and ticket permissions CRM agreed", () => {
+    expect(grantsOf("crm_staff")).toEqual([
+      "customers:read",
+      "customer_notes:write",
+      "tickets:read",
+      "tickets:write",
+      "tickets:reply",
+    ]);
+  });
+
+  it("grants ticket permissions to no role but crm_staff", () => {
+    const ticketRoles = grantMigrations
+      .flatMap(grants)
+      .filter((grant) => grant.permission.startsWith("tickets:"))
+      .map((grant) => grant.roleId);
+    expect(new Set(ticketRoles)).toEqual(new Set(["crm_staff"]));
   });
 
   it("creates a <module>_staff role for every test staff module", () => {

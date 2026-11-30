@@ -97,7 +97,18 @@ const { customerId } = await getOrCreateCustomer(actor.actor.userId);
 
 ### Permission catalogue
 
-Migration `20261129120000_admin_identity_permission_catalog` inserts these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+Migration `20261129120000_admin_identity_permission_catalog` inserts the first rows below; `20261130120000_admin_identity_crm_ticket_permissions` adds `tickets:read`, `tickets:write` and `tickets:reply` for CRM. [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+
+| Permissions                                                                             | Owning module of the resource |
+| --------------------------------------------------------------------------------------- | ----------------------------- |
+| `users:read`, `roles:read`, `roles:assign`                                              | Admin & Identity              |
+| `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` | Marketplace                   |
+| `customers:read`, `customer_notes:write`                                                | CRM                           |
+| `tickets:read`, `tickets:write`, `tickets:reply`                                        | CRM                           |
+
+The tickets themselves (model, pages, APIs) belong to CRM; Admin & Identity adds only the permission names and the grants. CRM checks them with `checkShopPermission` or `GET /api/v1/identity/check`.
+
+Roles of the first migration:
 
 | Role            | Permissions                                                                             |
 | --------------- | --------------------------------------------------------------------------------------- |
@@ -110,20 +121,20 @@ Seller access is not a role: it comes from `SellerMember`.
 
 ### Staff roles per module
 
-Migration `20261130090000_admin_identity_module_staff_roles` adds one role per module, named `<module>_staff`. A role holds only permissions its team has agreed; the others stay empty until the team names its permissions and a new migration adds them.
+Migration `20261130090000_admin_identity_module_staff_roles` adds one role per module, named `<module>_staff`. A role holds only permissions its team has agreed; the others stay empty until the team names its permissions and a new migration adds them. `20261130120000_admin_identity_crm_ticket_permissions` adds the ticket permissions to `crm_staff` (`support_agent` does not get them).
 
 | Role                           | Permissions                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `admin_identity_staff`         | `users:read`, `roles:read`, `roles:assign`                                                     |
 | `marketplace_staff`            | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`                          |
-| `crm_staff`                    | `customers:read`, `customer_notes:write`                                                       |
+| `crm_staff`                    | `customers:read`, `customer_notes:write`, `tickets:read`, `tickets:write`, `tickets:reply`     |
 | `storefront_staff`             | open: names not agreed yet                                                                     |
 | `search_recommendations_staff` | open: names not agreed yet                                                                     |
 | `logistics_staff`              | open: names not agreed yet (proposed: `logistics:shipments:read`, `logistics:shipments:write`) |
 | `accounting_staff`             | open: names not agreed yet                                                                     |
 | `marketing_staff`              | open: names not agreed yet                                                                     |
 
-`products:write` stays with `moderator` until the class names the catalog owner.
+`products:write` stays with `moderator` until the class names the catalog owner. Open question for CRM: whether tickets replace `customer_notes:write`; it stays until CRM answers.
 
 ### Test accounts and reset
 
@@ -281,7 +292,7 @@ ADMIN_IDENTITY_TEST_DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_use
 docker stop shop-user-admin-pg
 ```
 
-`tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/identity-api.test.ts` covers the store-down case and the contract checker itself.
+`tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/crm-ticket-permissions.db.test.ts` checks after `seedIdentity` that `/check` answers 200 for `staff-crm@test.local` on `tickets:read`, `tickets:write` and `tickets:reply`, 403 for the test customer and other modules' staff, and 401 without a session. `tests/identity-api.test.ts` covers the store-down case and the contract checker itself.
 
 `tests/own-account.db.test.ts` checks `/account` against PostgreSQL: no tokens in the result, no session, wrong current password (old password still works), too short new password, change with other devices signed out (this session stays), signing out one other session but not the current one, and another account's session. `tests/e2e/identity-account.spec.ts` covers the redirect, the page and the wrong-password error in the browser.
 
