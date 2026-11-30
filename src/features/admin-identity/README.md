@@ -82,7 +82,7 @@ Limitation: the form stays generic, but Better Auth's `/api/auth/sign-up/email` 
 
 ### Permission catalogue
 
-Migration `20261129120000_admin_identity_permission_catalog` inserts these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+Migrations `20261129120000_admin_identity_permission_catalog` and `20261130120000_accounting_permissions` insert these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration, an entry in that test's migration list, and Admin & Identity review. Names follow `<resource>:<action>`.
 
 | Role            | Permissions                                                                             |
 | --------------- | --------------------------------------------------------------------------------------- |
@@ -90,8 +90,9 @@ Migration `20261129120000_admin_identity_permission_catalog` inserts these rows;
 | `auditor`       | `users:read`, `roles:read`                                                              |
 | `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` |
 | `support_agent` | `customers:read`, `customer_notes:write`                                                |
+| `accountant`    | `invoices:read`, `invoices:write`                                                       |
 
-Seller access is not a role: it comes from `SellerMember`. Logistics and Marketing permissions are added once their names are agreed.
+Seller access is not a role: it comes from `SellerMember`. Staff roles are granted only through an authorized operation, never at signup. Logistics and Marketing permissions are added once their names are agreed.
 
 ### External Identity adapter (transition)
 
