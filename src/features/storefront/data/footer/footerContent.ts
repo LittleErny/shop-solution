@@ -36,8 +36,9 @@ export const customerServiceGroup: FooterLinkGroup = {
   title: "Customer Service",
   links: [
     { label: "Help Center", href: null },
-    { label: "Contact Us", href: "#" },
-    { label: "Order Tracking", href: ROUTES.orders },
+    { label: "Contact Us", href: ROUTES.contact },
+    { label: "Support", href: ROUTES.messages },
+    { label: "Sell on Storefront", href: ROUTES.seller },
     { label: "Returns & Refunds", href: null },
     { label: "Shipping Information", href: null },
     { label: "FAQ", href: null },
@@ -47,13 +48,25 @@ export const customerServiceGroup: FooterLinkGroup = {
 export const aboutGroup: FooterLinkGroup = {
   title: "About Us",
   links: [
-    { label: "About Storefront", href: "#" },
+    { label: "About Storefront", href: ROUTES.about },
     { label: "Careers", href: null },
     { label: "Press", href: null },
     { label: "Blog", href: null },
     { label: "Sustainability", href: null },
   ],
 };
+
+/** Team pages that exist in this app, shown in the bottom bar. */
+export const workspaceLinks: FooterLink[] = [
+  { label: "Sell", href: ROUTES.seller },
+  { label: "Account", href: ROUTES.account },
+  { label: "Support", href: ROUTES.messages },
+  { label: "Invoices", href: ROUTES.invoices },
+  { label: "Promotions", href: ROUTES.promotions },
+  { label: "Customers", href: ROUTES.customers },
+  { label: "Shipments", href: ROUTES.shipments },
+  { label: "Staff", href: ROUTES.staff },
+];
 
 /** Legal pages that already existed in the footer; kept reachable. */
 export const legalLinks: FooterLink[] = [

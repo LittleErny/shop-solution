@@ -38,7 +38,7 @@ To make the listing public, sign in as a moderator and call `POST /api/v1/market
 ## Public contract
 
 - **OpenAPI:** [api/openapi.yaml](api/openapi.yaml), also served at `/api/v1/marketplace/openapi.yaml` and `/api/v1/marketplace/openapi.json`. It is generated from the Zod schemas the routes validate with ([api/openapi.ts](api/openapi.ts)). After changing a schema or route, run `node --import tsx scripts/export-marketplace-contract.ts` and commit the YAML. `tests/contract.test.ts` fails when the YAML is stale or a route and the document disagree.
-- **In-app callers** (Storefront, Search & Recommendations, Analytics) import the same operations from `@/features/marketplace/server`. Server code doesn't fetch these routes over HTTP.
+- **In-app callers** (Storefront, Search & Recommendations, Analytics) import the same operations from `@/features/marketplace/server`. Server code doesn't fetch these routes over HTTP. Search loads its catalog with `listDiscoveryOffers("public" | "moderation")`. That read is not an HTTP route. `public` is the public-offer rule. `moderation` is active, pending, rejected, and blocked offers that still have an active item.
 
 Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is integer minor units, VAT included (`1999` = EUR 19.99), EUR only for now. Timestamps are ISO 8601 UTC. Success bodies are `{ data }`; failures are `{ error: { code, message, fieldErrors? } }`. Statuses are lowercase on the wire.
 

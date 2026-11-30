@@ -153,6 +153,15 @@ export default function Footer({ content }: { content: FooterContent }) {
 
       {/* ── Bottom bar ── */}
       <div className="site-footer__bottom">
+        <nav aria-label="Workspaces" className="site-footer__workspaces">
+          <ul className="site-footer__workspace-links">
+            {content.workspaces.map((link) => (
+              <li key={link.label}>
+                <FooterLinkItem link={link} />
+              </li>
+            ))}
+          </ul>
+        </nav>
         <div className="site-footer__legal">
           <p className="site-footer__copyright">
             © {year} Storefront. All rights reserved.

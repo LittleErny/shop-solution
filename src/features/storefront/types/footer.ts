@@ -29,5 +29,6 @@ export interface FooterContent {
   groups: FooterLinkGroup[];
   newsletter: NewsletterSignup;
   legal: FooterLink[];
+  workspaces: FooterLink[];
   paymentMethods: PaymentMethod[];
 }

@@ -22,6 +22,7 @@ import {
   footerDescription,
   legalLinks,
   shopEntries,
+  workspaceLinks,
 } from "@/features/storefront/data/footer/footerContent";
 import { ROUTES } from "@/features/storefront/utils/routes";
 import { loadCategories } from "@/features/storefront/server/services/categories";
@@ -63,6 +64,7 @@ export async function loadFooterContent(): Promise<FooterContent> {
     groups: [shopGroup, customerServiceGroup, aboutGroup],
     newsletter,
     legal: legalLinks,
+    workspaces: workspaceLinks,
     paymentMethods: ACCEPTED_CREDIT_CARDS.map((card) => ({
       name: card.name,
       iconUrl: card.src,
