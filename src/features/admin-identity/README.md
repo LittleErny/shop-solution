@@ -263,7 +263,7 @@ docker run -d --rm --name shop-identity-pg -e POSTGRES_USER=shop -e POSTGRES_PAS
 DATABASE_URL=postgresql://shop:shop@localhost:55434/shop_identity pnpm db:deploy
 ```
 
-The app for the browser tests needs `DATABASE_URL` (that database), `BETTER_AUTH_URL` (its own origin), `BETTER_AUTH_SECRET`, `ENABLE_TEST_RESET=true`, `IDENTITY_TEST_PASSWORD` and `LOGISTICS_STAFF_EMAILS=staff-logistics@test.local`. Use `pnpm dev` or a build started with `NODE_ENV=test`: with `NODE_ENV=production` the reset is always off. The two tests of the shared `/login` page are skipped until Storefront's page exists and then run on their own.
+The app for the browser tests needs `DATABASE_URL` (that database), `BETTER_AUTH_URL` (its own origin), `BETTER_AUTH_SECRET`, `ENABLE_TEST_RESET=true`, `IDENTITY_TEST_PASSWORD` and `LOGISTICS_STAFF_EMAILS=staff-logistics@test.local`. Use `pnpm dev` or a build started with `NODE_ENV=test`: with `NODE_ENV=production` the reset is always off. The two tests of the shared `/login` page (Storefront's page, built with our helpers) skip themselves only when the page is missing.
 
 The database tests share one database, so their files run one after another when `ADMIN_IDENTITY_TEST_DATABASE_URL` is set.
 

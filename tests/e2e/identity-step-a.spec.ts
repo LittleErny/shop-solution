@@ -4,6 +4,7 @@
 // Run against an app started with ENABLE_TEST_RESET=true,
 // IDENTITY_TEST_PASSWORD and LOGISTICS_STAFF_EMAILS=staff-logistics@test.local
 // (see the Admin & Identity README, "Verification").
+import type { Page } from "@playwright/test";
 import { expect, resetIdentity, signIn, test } from "./fixtures/identity";
 import {
   staffEmail,
@@ -112,13 +113,21 @@ test.describe("shared login page", () => {
     );
   });
 
+  // The page layout has more email fields (e.g. the footer newsletter), so
+  // every lookup is scoped to the form that holds the sign-in button.
+  const signInForm = (page: Page) =>
+    page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: /sign in|log ?in/i }) });
+
   test("signs in once and returns to the requested page", async ({ page }) => {
     await page.goto("/login?next=%2Fadmin%2Fusers");
-    await page.getByLabel(/email/i).fill(staffEmail("admin-identity"));
-    await page
-      .getByLabel(/password/i)
+    const form = signInForm(page);
+    await form.getByLabel(/email/i).fill(staffEmail("admin-identity"));
+    await form
+      .getByLabel(/^password/i)
       .fill(process.env.IDENTITY_TEST_PASSWORD ?? "");
-    await page.getByRole("button", { name: /sign in|log in/i }).click();
+    await form.getByRole("button", { name: /sign in|log ?in/i }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(
       page.getByRole("heading", { name: "Accounts and roles" }),
@@ -127,9 +136,10 @@ test.describe("shared login page", () => {
 
   test("shows an error for a wrong password", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel(/email/i).fill(testCustomer.email);
-    await page.getByLabel(/password/i).fill("not-the-password");
-    await page.getByRole("button", { name: /sign in|log in/i }).click();
+    const form = signInForm(page);
+    await form.getByLabel(/email/i).fill(testCustomer.email);
+    await form.getByLabel(/^password/i).fill("not-the-password");
+    await form.getByRole("button", { name: /sign in|log ?in/i }).click();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
