@@ -9,15 +9,105 @@ vi.mock("../server/services/shop-actor", () => ({
   readShopActor,
   checkShopPermission,
 }));
+const getOrCreateCustomer = vi.fn();
+vi.mock("../server/services/customer-provisioning", () => ({
+  getOrCreateCustomer,
+}));
 
-const { handleCheckRequest, handleSessionRequest } =
+const { handleCheckRequest, handleCustomerRequest, handleSessionRequest } =
   await import("../server/actions/identity-api");
 
 const request = (path: string) => new Request(`http://localhost:3000${path}`);
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   readShopActor.mockReset();
   checkShopPermission.mockReset();
+  getOrCreateCustomer.mockReset();
+});
+
+const signedIn = (userId = "user-1") => ({
+  kind: "authenticated",
+  actor: { userId, emailVerified: true },
+});
+
+describe("GET /api/v1/identity/customer", () => {
+  it("answers 401 without a session and never provisions", async () => {
+    readShopActor.mockResolvedValue({ kind: "anonymous" });
+    const response = await handleCustomerRequest(
+      request("/api/v1/identity/customer"),
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      error: { code: "UNAUTHENTICATED", message: "Sign in to continue." },
+    });
+    expect(getOrCreateCustomer).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 when the session check is unavailable", async () => {
+    readShopActor.mockResolvedValue({ kind: "unavailable" });
+    const response = await handleCustomerRequest(
+      request("/api/v1/identity/customer"),
+    );
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("IDENTITY_UNAVAILABLE");
+    expect(getOrCreateCustomer).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 when provisioning fails in the database", async () => {
+    readShopActor.mockResolvedValue(signedIn());
+    getOrCreateCustomer.mockRejectedValue(new Error("connection refused"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await handleCustomerRequest(
+      request("/api/v1/identity/customer"),
+    );
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = await response.json();
+    expect(body.error.code).toBe("IDENTITY_UNAVAILABLE");
+    expect(JSON.stringify(body)).not.toContain("connection refused");
+  });
+
+  it("answers 200 with the session user's customerId", async () => {
+    readShopActor.mockResolvedValue(signedIn("user-1"));
+    getOrCreateCustomer.mockResolvedValue({
+      userId: "user-1",
+      customerId: "cust-1",
+    });
+    const incoming = new Request(
+      "http://localhost:3000/api/v1/identity/customer",
+      {
+        headers: { cookie: "better-auth.session_token=abc" },
+      },
+    );
+    const response = await handleCustomerRequest(incoming);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      data: { userId: "user-1", customerId: "cust-1" },
+    });
+    expect(readShopActor).toHaveBeenCalledWith(incoming.headers);
+  });
+
+  // A GET request cannot carry a body; the handler never reads one.
+  it("ignores a userId in the query or in headers", async () => {
+    readShopActor.mockResolvedValue(signedIn("user-1"));
+    getOrCreateCustomer.mockImplementation(async (userId: string) => ({
+      userId,
+      customerId: `cust-of-${userId}`,
+    }));
+    const forged = new Request(
+      "http://localhost:3000/api/v1/identity/customer?userId=victim&user_id=victim",
+      { headers: { "x-user-id": "victim", "x-userid": "victim" } },
+    );
+    const response = await handleCustomerRequest(forged);
+    expect(await response.json()).toEqual({
+      data: { userId: "user-1", customerId: "cust-of-user-1" },
+    });
+    expect(getOrCreateCustomer).toHaveBeenCalledTimes(1);
+    expect(getOrCreateCustomer).toHaveBeenCalledWith("user-1");
+  });
 });
 
 describe("identity HTTP API error mapping", () => {
@@ -64,13 +154,44 @@ describe("identity HTTP API error mapping", () => {
 describe("identity contract (api/openapi.yaml)", async () => {
   const { contract, conformsToContract } = await import("./identity-contract");
 
-  it("has version 1.0.0 and documents every endpoint", () => {
-    expect(contract.info.version).toBe("1.0.0");
+  it("has version 1.1.0 and documents every endpoint", () => {
+    expect(contract.info.version).toBe("1.1.0");
     expect(Object.keys(contract.paths)).toEqual([
       "/api/v1/identity/session",
       "/api/v1/identity/check",
+      "/api/v1/identity/customer",
       "/api/v1/identity/reset",
     ]);
+  });
+
+  it("documents every status the customer endpoint returns", async () => {
+    const cases: Array<[unknown, () => void]> = [
+      [{ kind: "anonymous" }, () => {}],
+      [{ kind: "unavailable" }, () => {}],
+      [
+        signedIn("user-1"),
+        () =>
+          getOrCreateCustomer.mockResolvedValue({
+            userId: "user-1",
+            customerId: "cust-1",
+          }),
+      ],
+      [
+        signedIn("user-1"),
+        () => getOrCreateCustomer.mockRejectedValue(new Error("down")),
+      ],
+    ];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const [actor, arrange] of cases) {
+      readShopActor.mockResolvedValue(actor);
+      arrange();
+      const response = await handleCustomerRequest(
+        request("/api/v1/identity/customer"),
+      );
+      await expect(
+        conformsToContract("/api/v1/identity/customer", "get", response),
+      ).resolves.toBeDefined();
+    }
   });
 
   it("documents the 503 the session endpoint returns", async () => {

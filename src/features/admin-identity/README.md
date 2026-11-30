@@ -30,6 +30,7 @@ Consumers import `index.ts` (client-safe types and `shopPermissions`) or `server
 | `readShopActor(headers)`                   | `authenticated` with `{ userId, emailVerified }`, `anonymous` (missing, expired or revoked session) or `unavailable` | Who is signed in. Never returns the session token.                                 |
 | `checkShopPermission(headers, permission)` | `allowed` with the actor, `unauthenticated`, `forbidden` or `unavailable`                                            | Server-side check before a protected page, action or API. Map to 401, 403 and 503. |
 | `getOrCreateCustomer(userId)`              | `{ customerId, userId }`; throws on database errors                                                                  | The user's `Customer` row, created empty on first customer use. Map errors to 503. |
+| `GET /api/v1/identity/customer` (HTTP)     | `200 { data: { userId, customerId } }`, `401`, `503`                                                                 | The same for modules outside the app (CRM); see the HTTP interface below.          |
 
 ```ts
 import { headers } from "next/headers";
@@ -94,6 +95,10 @@ const actor = await readShopActor(await headers());
 if (actor.kind !== "authenticated") return deny(actor.kind);
 const { customerId } = await getOrCreateCustomer(actor.actor.userId);
 ```
+
+Modules outside the app (CRM builds in its own repository) forward the user's session cookie to `GET /api/v1/identity/customer` and get the same `{ userId, customerId }`, with the same rules: the user comes only from the session, the first call creates the empty row, an existing row is returned unchanged. A `userId` in the query, a body or a header is ignored. CRM stays the owner of the profile, addresses and contacts and does not create `Customer` rows itself.
+
+**Follow-up (fork issue #19, part 2):** a staff lookup of another user's `customerId` by user ID, gated by `customers:read`, is built only if CRM needs it; it waits for CRM's answer on whether they read the shared database directly.
 
 ### Permission catalogue
 
@@ -166,7 +171,7 @@ For system tests through the APIs, `sessionCookie(baseURL, email)` returns a `Co
 An agent running the story signs in once at the start and sends the same session with every later call; there is no second login.
 
 1. `POST /api/auth/sign-in/email` with `{ "email": "customer@test.local", "password": "<IDENTITY_TEST_PASSWORD>" }` and an `Origin` header equal to the app origin. The answer sets the `better-auth.session_token` cookie (`__Secure-better-auth.session_token` on HTTPS).
-2. Send that cookie with every request to the app's APIs and MCP endpoints. Modules outside the app forward it to `GET /api/v1/identity/session` or `/check`.
+2. Send that cookie with every request to the app's APIs and MCP endpoints. Modules outside the app forward it to `GET /api/v1/identity/session`, `/check` or `/customer`.
 3. To act as staff, sign in as `staff-<module>@test.local` in a separate session.
 
 ```sh
@@ -174,6 +179,16 @@ curl -c jar -H "origin: http://localhost:3000" -H "content-type: application/jso
   -d '{"email":"staff-crm@test.local","password":"<IDENTITY_TEST_PASSWORD>"}' \
   http://localhost:3000/api/auth/sign-in/email
 curl -b jar "http://localhost:3000/api/v1/identity/check?permission=customers:read"
+```
+
+The test customer's `customerId` (for example to read its cart or orders):
+
+```sh
+curl -c customer-jar -H "origin: http://localhost:3000" -H "content-type: application/json" \
+  -d '{"email":"customer@test.local","password":"<IDENTITY_TEST_PASSWORD>"}' \
+  http://localhost:3000/api/auth/sign-in/email
+curl -b customer-jar http://localhost:3000/api/v1/identity/customer
+# {"data":{"userId":"...","customerId":"..."}}
 ```
 
 ### Own account (`/account`)
@@ -227,12 +242,13 @@ pnpm identity:grant <email> <role>    # e.g. pnpm identity:grant ops@example.org
 
 ### HTTP interface for modules outside the app
 
-One login for every module: a process outside the Next.js app (the Logistics service, an MCP agent, a test) forwards the caller's Better Auth session cookie and asks Admin & Identity. There is no shared secret. The contract, with exact fields, error codes and changelog, is [`api/openapi.yaml`](api/openapi.yaml) (version 1.0.0). Additions raise the minor version; a breaking change needs the consent of every consuming team.
+One login for every module: a process outside the Next.js app (the Logistics service, an MCP agent, a test) forwards the caller's Better Auth session cookie and asks Admin & Identity. There is no shared secret. The contract, with exact fields, error codes and changelog, is [`api/openapi.yaml`](api/openapi.yaml) (version 1.1.0). Additions raise the minor version; a breaking change needs the consent of every consuming team.
 
-| Operation                                      | Result                                                                                                                                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/identity/session`                 | `200 { data: { userId, emailVerified } }`, `401 UNAUTHENTICATED` (missing, expired or revoked session), `503 IDENTITY_UNAVAILABLE`. Never returns the session token.               |
-| `GET /api/v1/identity/check?permission=<name>` | `200 { data: { permission, actor } }`, `400 INVALID_INPUT` (missing or blank name), `401 UNAUTHENTICATED`, `403 FORBIDDEN` (no grant or unknown name), `503 IDENTITY_UNAVAILABLE`. |
+| Operation                                      | Result                                                                                                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/identity/session`                 | `200 { data: { userId, emailVerified } }`, `401 UNAUTHENTICATED` (missing, expired or revoked session), `503 IDENTITY_UNAVAILABLE`. Never returns the session token.                                                                   |
+| `GET /api/v1/identity/check?permission=<name>` | `200 { data: { permission, actor } }`, `400 INVALID_INPUT` (missing or blank name), `401 UNAUTHENTICATED`, `403 FORBIDDEN` (no grant or unknown name), `503 IDENTITY_UNAVAILABLE`.                                                     |
+| `GET /api/v1/identity/customer` (since 1.1.0)  | `200 { data: { userId, customerId } }` for the signed-in user, creating the empty `Customer` row on first use; `401 UNAUTHENTICATED`; `503 IDENTITY_UNAVAILABLE` (session check or database). No user ID is accepted from the request. |
 
 Errors use `{ error: { code, message } }`; every answer is `Cache-Control: no-store`. Code inside the app keeps calling `readShopActor` and `checkShopPermission` directly and does not fetch its own HTTP endpoint.
 
@@ -281,7 +297,9 @@ ADMIN_IDENTITY_TEST_DATABASE_URL=postgresql://shop:shop@localhost:55433/shop_use
 docker stop shop-user-admin-pg
 ```
 
-`tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/identity-api.test.ts` covers the store-down case and the contract checker itself.
+`tests/identity-customer.db.test.ts` tests `GET /api/v1/identity/customer` the same way: no session (401, nothing created), ten concurrent first calls create one `Customer` row and all return it, an existing row (with a CRM field set) is returned unchanged, a `userId` query parameter is ignored, and the seeded `customer@test.local` gets the `customerId` from `seedIdentity`.
+
+`tests/identity-api.db.test.ts` and `tests/identity-reset.db.test.ts` test the HTTP interface with real Better Auth against PostgreSQL: signed in, no session, revoked session, grant, no grant, unknown permission, missing parameter; the reset without the flag, in production, without a password, twice in a row, after drift (extra grant, changed password) and next to an account that is not a test account. Every response is validated against `api/openapi.yaml` (`tests/identity-contract.ts`). `tests/identity-api.test.ts` covers the store-down cases (session check and database for the customer endpoint), the 401/503/200 mapping of the customer endpoint, a forged `userId` in its query or headers, and the contract checker itself.
 
 `tests/own-account.db.test.ts` checks `/account` against PostgreSQL: no tokens in the result, no session, wrong current password (old password still works), too short new password, change with other devices signed out (this session stays), signing out one other session but not the current one, and another account's session. `tests/e2e/identity-account.spec.ts` covers the redirect, the page and the wrong-password error in the browser.
 
