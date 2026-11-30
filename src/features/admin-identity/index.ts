@@ -25,3 +25,4 @@ export {
   type SubmitOutcome,
 } from "./utils/submit-credentials";
 export { withReturnPath } from "./utils/with-return-path";
+export type { ShopCustomerResult } from "./types/shop-customer";

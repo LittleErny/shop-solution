@@ -25,10 +25,11 @@ See the [shared authentication guide](../../../docs/authentication.md) for the p
 
 Consumers import `index.ts` (client-safe types and `shopPermissions`) or `server/index.ts` (server only).
 
-| Operation                                  | Result                                                                                                               | Use                                                                                |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `readShopActor(headers)`                   | `authenticated` with `{ userId, emailVerified }`, `anonymous` (missing, expired or revoked session) or `unavailable` | Who is signed in. Never returns the session token.                                 |
-| `checkShopPermission(headers, permission)` | `allowed` with the actor, `unauthenticated`, `forbidden` or `unavailable`                                            | Server-side check before a protected page, action or API. Map to 401, 403 and 503. |
+| Operation                                  | Result                                                                                                               | Use                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `readShopActor(headers)`                   | `authenticated` with `{ userId, emailVerified }`, `anonymous` (missing, expired or revoked session) or `unavailable` | Who is signed in. Never returns the session token.                                       |
+| `checkShopPermission(headers, permission)` | `allowed` with the actor, `unauthenticated`, `forbidden` or `unavailable`                                            | Server-side check before a protected page, action or API. Map to 401, 403 and 503.       |
+| `resolveShopCustomer(headers)`             | `authenticated` with `{ actor, customerId: string \| null }`, `anonymous` or `unavailable`                           | Read-only canonical user/customer binding for CRM self-access; never creates a customer. |
 
 ```ts
 import { headers } from "next/headers";
@@ -39,6 +40,18 @@ if (result.kind !== "allowed") return deny(result.kind);
 ```
 
 Rules: check permissions, never role names. The session is re-read on every call without the cookie cache, so a revoked session or a removed role takes effect on the next request. The user ID comes only from the session. An unknown permission name is `forbidden`. Resource rules (own seller via `SellerMember`, own order via `Customer`) stay in the calling feature.
+
+### CRM binding and permission review candidate
+
+`resolveShopCustomer` reads only `Customer.id` using the server-verified
+`User.id`. A missing binding returns `customerId: null`; it never provisions a
+Customer, infers identity from email or accepts a browser-supplied user ID.
+CRM retains responsibility for resource access and profile content.
+
+The read-only binding export and ticket catalogue/grants are a local CRM
+integration proposal. **Admin & Identity and affected-owner review is required
+before merge**, together with the shared cross-group review policy. Existing
+roles and grants are retained; no user is assigned a role by this migration.
 
 ### Sign-in helpers for Storefront's login pages
 
@@ -82,14 +95,14 @@ Limitation: the form stays generic, but Better Auth's `/api/auth/sign-up/email` 
 
 ### Permission catalogue
 
-Migration `20261129120000_admin_identity_permission_catalog` inserts these rows; [`types/shop-permission.ts`](types/shop-permission.ts) lists the same names and a test keeps both in sync. New permissions need a new migration and Admin & Identity review.
+Migration `20261129120000_admin_identity_permission_catalog` inserts the original rows; the forward migration `20261130171000_crm_permission_catalog` adds the three ticket permissions. [`types/shop-permission.ts`](types/shop-permission.ts) lists the cumulative catalogue and a test keeps the migrations in sync. New permissions need a new migration and Admin & Identity review.
 
-| Role            | Permissions                                                                             |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `admin`         | `users:read`, `roles:read`, `roles:assign`                                              |
-| `auditor`       | `users:read`, `roles:read`                                                              |
-| `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write` |
-| `support_agent` | `customers:read`, `customer_notes:write`                                                |
+| Role            | Permissions                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `admin`         | `users:read`, `roles:read`, `roles:assign`                                                 |
+| `auditor`       | `users:read`, `roles:read`                                                                 |
+| `moderator`     | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`, `products:write`    |
+| `support_agent` | `customers:read`, `customer_notes:write`, `tickets:read`, `tickets:write`, `tickets:reply` |
 
 Seller access is not a role: it comes from `SellerMember`. Logistics and Marketing permissions are added once their names are agreed.
 
@@ -99,7 +112,7 @@ Seller access is not a role: it comes from `SellerMember`. Logistics and Marketi
 
 ## Verification
 
-`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure) `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts) and `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers). Apply the migration to a disposable database with `pnpm db:deploy`.
+`pnpm test` runs `tests/shop-actor.test.ts` (anonymous, revoked session, no grant, grant, removed grant, forged user ID, unknown permission, store failure) `tests/permission-catalog.test.ts`, `tests/safe-return-path.test.ts` (allowed paths and open-redirect attempts) and `tests/submit-credentials.test.ts` (redirect, wrong password, generic signup failure, field rules, rate limit, outage, authClient wrappers). The CRM additions also include `tests/shop-customer.test.ts` (canonical binding, no provisioning, forged identity and outages) and CRM native authorization tests. Apply the migrations to a disposable database with `pnpm db:deploy`.
 
 ## Ownership
 
