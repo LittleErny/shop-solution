@@ -65,7 +65,18 @@ const teams: {
     ],
   },
   { slug: "analytics-reporting", name: "Analytics & Reporting" },
-  { slug: "crm", name: "CRM" },
+  {
+    slug: "crm",
+    name: "CRM",
+    description:
+      "Native-session customer support, staff replies and internal notes",
+    links: [
+      { label: "CRM guide", href: "/docs/crm" },
+      { label: "Staff workspace", href: "/crm" },
+      { label: "My support", href: "/account/support" },
+      { label: "OpenAPI contract", href: "/docs/crm/openapi.yaml" },
+    ],
+  },
   {
     slug: "logistics",
     name: "Logistics",
