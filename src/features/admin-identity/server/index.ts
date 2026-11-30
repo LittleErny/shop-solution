@@ -9,6 +9,7 @@ export {
 } from "./services/customer-provisioning";
 export {
   handleCheckRequest,
+  handleCustomerRequest,
   handleSessionRequest,
 } from "./actions/identity-api";
 export { handleResetRequest } from "./actions/identity-reset";

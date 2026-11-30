@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { ShopPermission } from "../../types/shop-permission";
+import { getOrCreateCustomer } from "../services/customer-provisioning";
 import { checkShopPermission, readShopActor } from "../services/shop-actor";
 
 // HTTP entry points for modules and agents outside the Next.js app. They
@@ -42,6 +43,28 @@ export async function handleSessionRequest(request: Request) {
   if (result.kind === "anonymous") return unauthenticated();
   if (result.kind === "unavailable") return unavailable();
   return Response.json({ data: result.actor }, { headers: noStore });
+}
+
+// GET /api/v1/identity/customer
+// The signed-in user's own Customer row, created empty on first use. The user
+// ID comes only from the session; query parameters, a body and any other
+// header are ignored.
+export async function handleCustomerRequest(request: Request) {
+  const result = await readShopActor(request.headers);
+  if (result.kind === "anonymous") return unauthenticated();
+  if (result.kind === "unavailable") return unavailable();
+  try {
+    const { userId, customerId } = await getOrCreateCustomer(
+      result.actor.userId,
+    );
+    return Response.json(
+      { data: { userId, customerId } },
+      { headers: noStore },
+    );
+  } catch (error) {
+    console.error("customer lookup failed", (error as Error).message);
+    return unavailable();
+  }
 }
 
 const checkQuerySchema = z.object({
