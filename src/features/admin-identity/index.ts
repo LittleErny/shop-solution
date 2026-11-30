@@ -1,4 +1,14 @@
 export { authClient } from "./auth-client";
+export { AccountNav } from "./components/account-nav";
+export { SignOutButton } from "./components/sign-out-button";
+export {
+  passwordMaxLength,
+  passwordMinLength,
+  signInSchema,
+  signUpSchema,
+  type SignInInput,
+  type SignUpInput,
+} from "./schemas/credentials.schema";
 export {
   shopPermissions,
   type ShopActor,
@@ -6,6 +16,15 @@ export {
   type ShopPermission,
   type ShopPermissionResult,
 } from "./types/shop-permission";
+export { safeReturnPath } from "./utils/safe-return-path";
+export {
+  authMessages,
+  signInWithEmail,
+  signUpWithEmail,
+  type FieldErrors,
+  type SubmitOutcome,
+} from "./utils/submit-credentials";
+export { withReturnPath } from "./utils/with-return-path";
 export type {
   ListUsersResult,
   RoleChangeResult,
