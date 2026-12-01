@@ -409,7 +409,6 @@ function AccountDropdown() {
                     className="account-menu__icon"
                   />
                   <span>{link.label}</span>
-                  <span className="account-menu__staff-badge">Staff</span>
                 </Link>
               </li>
             ))}

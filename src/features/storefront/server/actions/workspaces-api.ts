@@ -18,7 +18,7 @@ const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 const ADMIN_DASHBOARD: WorkspaceLinkItem = {
   id: "staff",
   href: ROUTES.staff,
-  label: "Admin dashboard",
+  label: "Admin Dashboard",
 };
 
 async function hasPermission(
@@ -64,21 +64,21 @@ export async function getWorkspacesHandler(
     workspaces.push({
       id: "invoices",
       href: ROUTES.invoices,
-      label: "Accounting dashboard",
+      label: "Accounting Dashboard",
     });
   }
   if (canMarketing) {
     workspaces.push({
       id: "promotions",
       href: ROUTES.promotions,
-      label: "Marketing dashboard",
+      label: "Marketing Dashboard",
     });
   }
   if (canCustomers || canTickets) {
     workspaces.push({
       id: "customers",
       href: ROUTES.customers,
-      label: "CRM dashboard",
+      label: "CRM Dashboard",
     });
   }
 
