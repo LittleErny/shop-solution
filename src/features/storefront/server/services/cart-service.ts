@@ -6,8 +6,7 @@ import {
 } from "@/features/admin-identity/server";
 import type { SyncCartInput } from "../../schemas/cart.schema";
 import {
-  createActiveCart,
-  findActiveCartByCustomerId,
+  findOrCreateActiveCart,
   replaceCartItems,
   type StoredCart,
 } from "../repositories/cart-repository";
@@ -20,8 +19,10 @@ export type CartServiceResult =
 export interface CartServiceDeps {
   readActor: typeof readShopActor;
   provisionCustomer: (userId: string) => Promise<CustomerLink>;
-  findCart: (customerId: string) => Promise<StoredCart | null>;
-  createCart: (customerId: string, currency?: string) => Promise<StoredCart>;
+  findOrCreateCart: (
+    customerId: string,
+    currency?: string,
+  ) => Promise<StoredCart>;
   replaceItems: (
     cartId: string,
     items: Array<{ offerItemId: string; quantity: number }>,
@@ -31,8 +32,7 @@ export interface CartServiceDeps {
 const defaultDeps: CartServiceDeps = {
   readActor: readShopActor,
   provisionCustomer: getOrCreateCustomer,
-  findCart: findActiveCartByCustomerId,
-  createCart: createActiveCart,
+  findOrCreateCart: findOrCreateActiveCart,
   replaceItems: replaceCartItems,
 };
 
@@ -67,8 +67,7 @@ export function createCartService(deps: CartServiceDeps = defaultDeps) {
       const { customerId } = await deps.provisionCustomer(
         actorResult.actor.userId,
       );
-      const existing = await deps.findCart(customerId);
-      const cart = existing ?? (await deps.createCart(customerId, "EUR"));
+      const cart = await deps.findOrCreateCart(customerId, "EUR");
       return { kind: "ok", cart };
     } catch {
       return { kind: "unavailable" };

@@ -22,13 +22,7 @@ function makeDeps(overrides: Partial<CartServiceDeps> = {}): CartServiceDeps {
       customerId: "cust-1",
       userId,
     })),
-    findCart: vi.fn(async () => emptyCart),
-    createCart: vi.fn(async (customerId: string, currency = "EUR") => ({
-      id: "cart-new",
-      customerId,
-      currency,
-      items: [],
-    })),
+    findOrCreateCart: vi.fn(async () => emptyCart),
     replaceItems: vi.fn(
       async (
         cartId: string,
@@ -73,16 +67,21 @@ describe("storefront cart service", () => {
     expect(deps.provisionCustomer).not.toHaveBeenCalled();
   });
 
-  it("calls getOrCreateCustomer and creates an active cart on first use", async () => {
+  it("calls getOrCreateCustomer and resolves active cart atomically on first use", async () => {
     const deps = makeDeps({
-      findCart: vi.fn(async () => null),
+      findOrCreateCart: vi.fn(async (customerId: string, currency = "EUR") => ({
+        id: "cart-new",
+        customerId,
+        currency,
+        items: [],
+      })),
     });
     const service = createCartService(deps);
 
     const result = await service.loadCustomerCart(new Headers());
 
     expect(deps.provisionCustomer).toHaveBeenCalledWith("user-1");
-    expect(deps.createCart).toHaveBeenCalledWith("cust-1", "EUR");
+    expect(deps.findOrCreateCart).toHaveBeenCalledWith("cust-1", "EUR");
     expect(result).toEqual({
       kind: "ok",
       cart: {
