@@ -46,6 +46,22 @@ const EMPTY_CART: CartState = {
 // so the parsed state is cached against the raw stored string.
 let cachedRaw: string | null = null;
 let cachedState: CartState = EMPTY_CART;
+let authenticatedUserId: string | null = null;
+
+interface ServerCartItem {
+  offerItemId: string;
+  productId: string;
+  quantity: number;
+}
+
+interface ServerCartResponse {
+  data?: {
+    id: string;
+    customerId: string;
+    currency: string;
+    items: ServerCartItem[];
+  };
+}
 
 function clampQuantity(quantity: number): number {
   if (!Number.isFinite(quantity)) return 1;
@@ -67,6 +83,9 @@ function parseState(raw: string | null): CartState {
           .map((line) => ({
             lineId: line.lineId,
             productId: line.productId,
+            ...(typeof line.offerItemId === "string" && line.offerItemId
+              ? { offerItemId: line.offerItemId }
+              : {}),
             variation:
               typeof line.variation === "string" ? line.variation : null,
             quantity: clampQuantity(Number(line.quantity)),
@@ -102,7 +121,7 @@ function readState(): CartState {
   return cachedState;
 }
 
-function writeState(next: CartState): void {
+function writeState(next: CartState, syncToServer = false): void {
   cachedState = next;
   cachedRaw = JSON.stringify(next);
   try {
@@ -111,6 +130,80 @@ function writeState(next: CartState): void {
     // storage blocked — keep the in-memory copy
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
+  if (syncToServer && authenticatedUserId) {
+    void pushCartToServer(next.lines);
+  }
+}
+
+async function pushCartToServer(lines: CartLine[]): Promise<void> {
+  if (!authenticatedUserId) return;
+  try {
+    await fetch("/api/v1/storefront/cart", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: lines.map((line) => ({
+          ...(line.offerItemId ? { offerItemId: line.offerItemId } : {}),
+          productId: line.productId,
+          variation: line.variation,
+          quantity: line.quantity,
+        })),
+      }),
+    });
+  } catch {
+    // Keep local cart state if server sync fails
+  }
+}
+
+/**
+ * Updates the active signed-in user for server cart sync. When signed in,
+ * loads/provisions the customer's server cart via getOrCreateCustomer and
+ * merges any server-stored items into the local store.
+ */
+export async function syncCartSession(userId: string | null): Promise<void> {
+  if (!userId) {
+    authenticatedUserId = null;
+    return;
+  }
+  if (authenticatedUserId === userId) return;
+  authenticatedUserId = userId;
+
+  try {
+    const response = await fetch("/api/v1/storefront/cart", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return;
+    const payload = (await response.json()) as ServerCartResponse;
+    const serverItems = payload.data?.items ?? [];
+    if (serverItems.length === 0) {
+      const current = readState();
+      if (current.lines.some((line) => Boolean(line.offerItemId))) {
+        await pushCartToServer(current.lines);
+      }
+      return;
+    }
+
+    const current = readState();
+    const mergedLines = [...current.lines];
+    for (const serverItem of serverItems) {
+      const existing = mergedLines.find(
+        (line) => line.offerItemId === serverItem.offerItemId,
+      );
+      if (!existing) {
+        mergedLines.push({
+          lineId: `${serverItem.productId}::${serverItem.offerItemId}`,
+          productId: serverItem.productId,
+          offerItemId: serverItem.offerItemId,
+          variation: null,
+          quantity: clampQuantity(serverItem.quantity),
+        });
+      }
+    }
+    writeState({ ...current, lines: mergedLines }, false);
+  } catch {
+    // Fallback to localStorage cart when offline
+  }
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -129,6 +222,7 @@ export function addToCart(
   productId: string,
   variation: string | null,
   quantity: number,
+  offerItemId?: string,
 ): void {
   const state = readState();
   const lineId = `${productId}::${variation ?? ""}`;
@@ -136,34 +230,50 @@ export function addToCart(
   const lines = existing
     ? state.lines.map((line) =>
         line.lineId === lineId
-          ? { ...line, quantity: clampQuantity(line.quantity + quantity) }
+          ? {
+              ...line,
+              ...(offerItemId ? { offerItemId } : {}),
+              quantity: clampQuantity(line.quantity + quantity),
+            }
           : line,
       )
     : [
         ...state.lines,
-        { lineId, productId, variation, quantity: clampQuantity(quantity) },
+        {
+          lineId,
+          productId,
+          ...(offerItemId ? { offerItemId } : {}),
+          variation,
+          quantity: clampQuantity(quantity),
+        },
       ];
-  writeState({ ...state, lines });
+  writeState({ ...state, lines }, true);
 }
 
 export function setLineQuantity(lineId: string, quantity: number): void {
   const state = readState();
-  writeState({
-    ...state,
-    lines: state.lines.map((line) =>
-      line.lineId === lineId
-        ? { ...line, quantity: clampQuantity(quantity) }
-        : line,
-    ),
-  });
+  writeState(
+    {
+      ...state,
+      lines: state.lines.map((line) =>
+        line.lineId === lineId
+          ? { ...line, quantity: clampQuantity(quantity) }
+          : line,
+      ),
+    },
+    true,
+  );
 }
 
 export function removeLine(lineId: string): void {
   const state = readState();
-  writeState({
-    ...state,
-    lines: state.lines.filter((line) => line.lineId !== lineId),
-  });
+  writeState(
+    {
+      ...state,
+      lines: state.lines.filter((line) => line.lineId !== lineId),
+    },
+    true,
+  );
 }
 
 export function setCartDiscount(
@@ -183,7 +293,7 @@ export function setCartDiscountCode(code: string | null): void {
 }
 
 export function clearCart(): void {
-  writeState(EMPTY_CART);
+  writeState(EMPTY_CART, true);
 }
 
 // ---------------------------------------------------------------------------

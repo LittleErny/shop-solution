@@ -43,6 +43,8 @@ export interface Product {
 export interface CartLine {
   lineId: string;
   productId: string;
+  /** Marketplace OfferItem ID when backed by a canonical offer item. */
+  offerItemId?: string;
   /** e.g. "Size: M"; null when the product has no variation */
   variation: string | null;
   quantity: number;
