@@ -55,36 +55,46 @@ function EyeIcon({ visible }: { visible: boolean }) {
   );
 }
 
-export function ChangePasswordForm() {
-  const [state, formAction, pending] = useActionState(
-    changePasswordAction,
-    idle,
-  );
+interface ChangePasswordFieldsProps {
+  id: string;
+  state: AccountActionState;
+  pending: boolean;
+  onMismatchSubmit: () => void;
+  mismatchErrorVisible: boolean;
+}
+
+function ChangePasswordFields({
+  id,
+  state,
+  pending,
+  onMismatchSubmit,
+  mismatchErrorVisible,
+}: ChangePasswordFieldsProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const id = useId();
+
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
   const currentError = fieldErrors?.currentPassword;
   const newError = fieldErrors?.newPassword;
+  const showConfirmRequired = confirmTouched || mismatchErrorVisible;
   const mismatch =
-    (confirmTouched || confirmPassword.length > 0) &&
+    (showConfirmRequired || confirmPassword.length > 0) &&
     confirmPassword !== newPassword;
   const confirmError =
-    confirmTouched && !confirmPassword
+    showConfirmRequired && !confirmPassword
       ? "Please repeat your new password."
       : mismatch
         ? "Passwords do not match."
         : undefined;
 
-  const passwordRules = [
-    {
-      label: `At least ${passwordMinLength} characters`,
-      met: newPassword.length >= passwordMinLength,
-    },
+  const lengthMet =
+    newPassword.length >= passwordMinLength &&
+    newPassword.length <= passwordMaxLength;
+  const recommendations = [
     {
       label: "Uppercase & lowercase",
       met: /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword),
@@ -96,21 +106,8 @@ export function ChangePasswordForm() {
     },
   ];
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    if (!confirmPassword || confirmPassword !== newPassword) {
-      event.preventDefault();
-      setConfirmTouched(true);
-    }
-  };
-
   return (
-    <form
-      action={formAction}
-      onSubmit={handleSubmit}
-      className="flex max-w-md flex-col gap-4"
-      // A successful change clears the fields; an error keeps the checkbox.
-      key={state.status === "success" ? state.message : "form"}
-    >
+    <>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-current`}>Current password</Label>
         <div className="relative">
@@ -140,6 +137,7 @@ export function ChangePasswordForm() {
           </p>
         )}
       </div>
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-new`}>New password</Label>
         <div className="relative">
@@ -167,27 +165,34 @@ export function ChangePasswordForm() {
             <EyeIcon visible={showNew} />
           </button>
         </div>
-        <ul
-          id={`${id}-new-hint`}
-          className="grid grid-cols-1 gap-1 pt-0.5 text-xs sm:grid-cols-2"
-        >
-          {passwordRules.map((rule) => (
-            <li
-              key={rule.label}
-              className={
-                rule.met ? "text-emerald-700" : "text-muted-foreground"
-              }
-            >
-              {rule.met ? "✓" : "•"} {rule.label}
-            </li>
-          ))}
-        </ul>
+        <div id={`${id}-new-hint`} className="space-y-1 pt-0.5 text-xs">
+          <p
+            className={lengthMet ? "text-emerald-700" : "text-muted-foreground"}
+          >
+            {lengthMet ? "✓" : "•"} Required: {passwordMinLength} to{" "}
+            {passwordMaxLength} characters
+          </p>
+          <p className="text-muted-foreground">Recommended (optional):</p>
+          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {recommendations.map((rule) => (
+              <li
+                key={rule.label}
+                className={
+                  rule.met ? "text-emerald-700" : "text-muted-foreground"
+                }
+              >
+                {rule.met ? "✓" : "•"} {rule.label}
+              </li>
+            ))}
+          </ul>
+        </div>
         {newError && (
           <p id={`${id}-new-error`} className="text-sm text-destructive">
             {newError}
           </p>
         )}
       </div>
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-confirm`}>Repeat password</Label>
         <div className="relative">
@@ -223,6 +228,7 @@ export function ChangePasswordForm() {
           )
         )}
       </div>
+
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input
           type="checkbox"
@@ -232,10 +238,18 @@ export function ChangePasswordForm() {
         />
         Sign out all other devices
       </label>
+
       <div className="flex flex-col gap-2">
         <Button
           type="submit"
           disabled={pending}
+          onClick={(event) => {
+            if (!confirmPassword || confirmPassword !== newPassword) {
+              event.preventDefault();
+              setConfirmTouched(true);
+              onMismatchSubmit();
+            }
+          }}
           className="h-11 self-start sm:h-9"
         >
           {pending ? "Changing password…" : "Change password"}
@@ -251,6 +265,29 @@ export function ChangePasswordForm() {
           </p>
         )}
       </div>
+    </>
+  );
+}
+
+export function ChangePasswordForm() {
+  const [state, formAction, pending] = useActionState(
+    changePasswordAction,
+    idle,
+  );
+  const [mismatchErrorVisible, setMismatchErrorVisible] = useState(false);
+  const id = useId();
+
+  return (
+    <form action={formAction} className="flex max-w-md flex-col gap-4">
+      {/* Remount only the controlled fields on success so inputs reset while keeping status visible. */}
+      <ChangePasswordFields
+        key={state.status === "success" ? state.message : "form"}
+        id={id}
+        state={state}
+        pending={pending}
+        mismatchErrorVisible={mismatchErrorVisible}
+        onMismatchSubmit={() => setMismatchErrorVisible(true)}
+      />
     </form>
   );
 }
