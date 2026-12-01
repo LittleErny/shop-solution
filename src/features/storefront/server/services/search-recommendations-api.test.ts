@@ -9,13 +9,23 @@ afterEach(() => {
 });
 
 describe("recommendationImageUrl", () => {
-  it("loads catalog images from the page that is showing the recommendation", () => {
+  it("loads a published catalog photo from the site when the marketplace file is not on this server", () => {
     expect(
       recommendationImageUrl(
         "http://localhost:3006/api/v1/marketplace/images/mkt_abc",
         "http://localhost:3000",
+        { mkt_abc: "/marketplace-images/mkt_abc.jpg" },
       ),
-    ).toBe("http://localhost:3000/api/v1/marketplace/images/mkt_abc");
+    ).toBe("/marketplace-images/mkt_abc.jpg");
+  });
+
+  it("drops the 1 pixel seed placeholder instead of showing it as a photo", () => {
+    expect(
+      recommendationImageUrl(
+        "http://localhost:3006/api/v1/marketplace/images/mkt_cmx3qw2up00013hhj0307czzj_a455680c53000e77f668c238e41b17f9",
+        "http://localhost:3000",
+      ),
+    ).toBe("");
   });
 
   it("leaves an image hosted outside this shop unchanged", () => {

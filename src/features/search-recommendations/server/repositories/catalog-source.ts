@@ -7,14 +7,27 @@ import type { OfferSource } from "../../types/discovery";
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 
-export function appOrigin() {
-  const raw = process.env.BETTER_AUTH_URL?.trim();
-  if (!raw) return "";
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return "";
+type OriginEnv = {
+  BETTER_AUTH_URL?: string;
+  VERCEL_ENV?: string;
+  VERCEL_PROJECT_PRODUCTION_URL?: string;
+  VERCEL_URL?: string;
+};
+
+export function appOrigin(env: OriginEnv = process.env) {
+  const raw = env.BETTER_AUTH_URL?.trim();
+  if (raw) {
+    try {
+      return new URL(raw).origin;
+    } catch {
+      // An unusable auth URL falls through to the deployed host.
+    }
   }
+  if (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (env.VERCEL_URL) return `https://${env.VERCEL_URL}`;
+  return "";
 }
 
 export function absoluteImageUrl(value: string, origin: string) {

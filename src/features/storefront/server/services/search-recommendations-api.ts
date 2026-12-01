@@ -13,6 +13,10 @@ import type {
   RecommendationItem,
   SimilarProductsResult,
 } from "@/features/storefront/types/recommendation";
+import {
+  placeholderImageKeys,
+  publishedMarketplaceImages,
+} from "@/features/storefront/data/published-marketplace-images";
 
 function searchOrigin() {
   const configured = process.env.SEARCH_RECOMMENDATIONS_API_URL?.trim();
@@ -45,10 +49,19 @@ const CATALOG_IMAGE_PATH = "/api/v1/marketplace/images/";
  * BETTER_AUTH_URL, which can be a different port from the page the customer
  * is viewing. Keep the path and load the file from this page.
  */
-export function recommendationImageUrl(url: string, pageOrigin: string) {
+export function recommendationImageUrl(
+  url: string,
+  pageOrigin: string,
+  published: Readonly<Record<string, string>> = publishedMarketplaceImages,
+) {
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(url, pageOrigin);
     if (!parsed.pathname.startsWith(CATALOG_IMAGE_PATH)) return url;
+    const key = decodeURIComponent(
+      parsed.pathname.slice(CATALOG_IMAGE_PATH.length),
+    );
+    if (placeholderImageKeys.has(key)) return "";
+    if (published[key]) return published[key];
     return new URL(parsed.pathname + parsed.search, pageOrigin).href;
   } catch {
     return url;
@@ -115,11 +128,11 @@ function parseItem(raw: unknown, pageOrigin: string): RecommendationItem | null 
     sellerId: item.sellerId,
     name: item.name,
     category: item.category,
-    imageUrls: item.imageUrls.flatMap((url) =>
-      typeof url === "string" && /^https?:\/\//i.test(url)
-        ? [recommendationImageUrl(url, pageOrigin)]
-        : [],
-    ),
+    imageUrls: item.imageUrls.flatMap((url) => {
+      if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return [];
+      const image = recommendationImageUrl(url, pageOrigin);
+      return image ? [image] : [];
+    }),
     priceMinor: item.priceMinor as number,
     currency: "EUR",
     availability: item.availability,

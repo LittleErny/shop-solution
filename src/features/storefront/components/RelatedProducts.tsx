@@ -18,8 +18,10 @@ import { useCallback, useEffect, useState } from "react";
 import ProductCard, {
   type ProductCardData,
 } from "@/features/storefront/components/ProductCard";
+import { mockProducts } from "@/features/storefront/data/products";
 import { minorToMajor } from "@/features/storefront/utils/pricing";
 import {
+  imagesForRecommendation,
   loadRelatedProducts,
   type RelatedProductsResult,
 } from "@/features/storefront/server/services/related-products";
@@ -37,7 +39,7 @@ function toCardData(item: RecommendationItem): ProductCardData {
     name: item.name,
     category: item.category,
     price: minorToMajor(item.priceMinor),
-    images: item.imageUrls,
+    images: imagesForRecommendation(item.name, item.imageUrls, mockProducts),
     inStock: item.availability === "in_stock",
   };
 }

@@ -29,6 +29,20 @@ export function relatedProductsSource(): RelatedProductsSource {
     : "api";
 }
 
+export function imagesForRecommendation(
+  name: string,
+  imageUrls: readonly string[],
+  samples: readonly { name: string; images: readonly string[] }[],
+): string[] {
+  if (imageUrls.length > 0) return [...imageUrls];
+  const key = name.trim().toLocaleLowerCase();
+  const sample = samples.find(
+    (item) => item.name.trim().toLocaleLowerCase() === key,
+  );
+  const image = sample?.images.find((value) => value.length > 0);
+  return image ? [image] : [];
+}
+
 /** Never throws; failures come back as `status: 'error'`. */
 export async function loadRelatedProducts(
   productId: string,
