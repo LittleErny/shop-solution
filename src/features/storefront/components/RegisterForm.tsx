@@ -223,18 +223,6 @@ export default function RegisterForm({ next }: { next: string }) {
     values.password.length >= passwordMinLength &&
     values.password.length <= passwordMaxLength;
 
-  const passwordRecommendations = [
-    {
-      label: "Uppercase & lowercase",
-      met: /[a-z]/.test(values.password) && /[A-Z]/.test(values.password),
-    },
-    { label: "At least 1 number", met: /\d/.test(values.password) },
-    {
-      label: "At least 1 special character",
-      met: /[^A-Za-z0-9]/.test(values.password),
-    },
-  ];
-
   return (
     <form
       ref={formRef}
@@ -405,34 +393,19 @@ export default function RegisterForm({ next }: { next: string }) {
             {passwordError}
           </p>
         )}
-        <div id="password-rules" className="mt-2 space-y-1 text-xs">
-          <p
-            className={`flex items-center gap-1.5 transition-colors ${
-              passwordLengthMet
-                ? "font-medium text-emerald-600"
-                : "text-slate-500"
-            }`}
-          >
-            <span aria-hidden="true">{passwordLengthMet ? "✓" : "•"}</span>
-            <span>
-              Required: {passwordMinLength} to {passwordMaxLength} characters
-            </span>
-          </p>
-          <p className="text-slate-500">Recommended (optional):</p>
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {passwordRecommendations.map((rule) => (
-              <li
-                key={rule.label}
-                className={`flex items-center gap-1.5 transition-colors ${
-                  rule.met ? "font-medium text-emerald-600" : "text-slate-500"
-                }`}
-              >
-                <span aria-hidden="true">{rule.met ? "✓" : "•"}</span>
-                <span>{rule.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p
+          id="password-rules"
+          className={`mt-1.5 flex items-center gap-1.5 text-xs transition-colors ${
+            passwordLengthMet
+              ? "font-medium text-emerald-600"
+              : "text-slate-500"
+          }`}
+        >
+          <span aria-hidden="true">{passwordLengthMet ? "✓" : "•"}</span>
+          <span>
+            {passwordMinLength} to {passwordMaxLength} characters
+          </span>
+        </p>
       </div>
 
       <div>
