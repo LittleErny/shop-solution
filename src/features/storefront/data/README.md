@@ -104,21 +104,20 @@ navigation; components receive the `CategorySummary` model from
   a non-clickable placeholder. When Marketing is connected, that service
   returns the destination and the header shows Sale% as a link.
 
-## Related products: preview data vs. real API
+## Related products
 
 The Related Products section on the product page reads from
-`loadRelatedProducts()` in `src/services/related-products.ts`:
+`loadRelatedProducts()` in `src/features/storefront/server/services/related-products.ts`.
 
-- **Development** (`npm run dev`): shows a fixed preview list from the mock
-  catalogue, marked with a **Preview data** badge. These are not
-  recommendations — every product page shows the same list minus itself.
-- **Production builds**: always call the Search & Recommendations API
-  (through the proxy `src/app/api/v1/recommendations/similar`). Mock data is never used.
-- To try the real API in development, set
-  `NEXT_PUBLIC_RELATED_PRODUCTS_SOURCE=api` in `.env.local` and restart.
-  Until Marketplace product IDs are shared with Search & Recommendations, the
-  service answers 404 for Storefront IDs and the section shows the empty state.
-  No ID mapping is done anywhere.
+It calls Search & Recommendations
+(`GET /api/v1/recommendations/similar`) with the catalog product id. That
+service ranks other active offers in the same category from the shared shop
+database. A sample page id is matched to the one catalog product with the
+same name. An unknown product or an empty category shows the empty state.
+
+Set `NEXT_PUBLIC_RELATED_PRODUCTS_SOURCE=mock` and restart to force the fixed
+preview list while designing the section. That list is marked with a
+**Preview data** badge. Production builds always call the API.
 
 Logging in from the checkout gate returns to `/checkout` without the
 parameter. To test a checkout scenario as a signed-in customer, log in first
