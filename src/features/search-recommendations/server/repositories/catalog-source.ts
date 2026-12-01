@@ -7,12 +7,7 @@ import type { OfferSource } from "../../types/discovery";
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 
-type OriginEnv = {
-  BETTER_AUTH_URL?: string;
-  VERCEL_ENV?: string;
-  VERCEL_PROJECT_PRODUCTION_URL?: string;
-  VERCEL_URL?: string;
-};
+type OriginEnv = Record<string, string | undefined>;
 
 export function appOrigin(env: OriginEnv = process.env) {
   const raw = env.BETTER_AUTH_URL?.trim();
