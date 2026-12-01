@@ -885,26 +885,17 @@ a:hover {
   border-bottom: 1px solid var(--hdr-line);
 }
 .account-menu__link--staff {
+  gap: 10px;
   border-radius: 10px;
   padding: 10px 12px;
-  font-weight: 600;
-  color: var(--calm-accent);
+  font-weight: 400;
+  color: var(--hdr-ink);
   background: var(--calm-bg);
-  border: 1px solid color-mix(in srgb, var(--calm-accent) 22%, transparent);
+  border: 1px solid var(--hdr-line);
 }
 .account-menu__link--staff:hover {
-  background: color-mix(in srgb, var(--calm-accent) 12%, var(--calm-bg));
-}
-.account-menu__staff-badge {
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--calm-accent);
-  background: color-mix(in srgb, var(--calm-accent) 14%, transparent);
+  background: var(--secondary, #e7edef);
+  border-color: var(--border-emphasis, var(--hdr-line));
 }
 .account-menu__icon {
   width: 22px;

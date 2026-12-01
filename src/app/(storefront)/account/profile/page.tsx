@@ -85,7 +85,6 @@ export default async function StorefrontAccountProfilePage() {
           >
             <NavIcon paths={NAV_ICONS.orders} />
             <span>Orders</span>
-            <span className="storefront-account__nav-badge">Soon</span>
           </span>
           <span
             aria-hidden="true"
