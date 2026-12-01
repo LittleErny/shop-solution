@@ -53,6 +53,7 @@ export interface VariantPair {
 export interface CheckoutCartItem {
   itemId: string;
   productId: string;
+  offerItemId?: string;
   categoryId?: string;
   offerId?: string;
   sellerId?: string;
