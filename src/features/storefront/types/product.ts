@@ -17,6 +17,8 @@ export interface ProductVariation {
 
 export interface Product {
   productId: string;
+  /** Optional canonical Marketplace OfferItem ID for DB cart/order sync */
+  offerItemId?: string;
   name: string;
   sellerName: string;
   category: string;

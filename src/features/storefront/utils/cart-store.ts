@@ -25,6 +25,7 @@ import {
 import { includedVat, roundMoney } from "@/features/storefront/utils/pricing";
 
 export const MAX_QUANTITY = 99;
+const MAX_SERVER_SYNC_ITEMS = 100;
 
 export interface CartState {
   lines: CartLine[];
@@ -32,6 +33,8 @@ export interface CartState {
   discountCode: string | null;
   /** Authoritative validation result from Marketing API */
   appliedDiscount: DiscountResult | null;
+  /** Signed-in user ID owning restored server-backed cart lines */
+  ownerUserId?: string | null;
 }
 
 const STORAGE_KEY = "storefront.cart";
@@ -51,6 +54,7 @@ let initializedUserId: string | null = null;
 let sessionGeneration = 0;
 let cartRevision = 0;
 let removedOfferItemIdsDuringSync = new Set<string>();
+let editedOfferItemIdsDuringSync = new Set<string>();
 
 interface ServerCartItem {
   offerItemId: string;
@@ -105,6 +109,8 @@ function parseState(raw: string | null): CartState {
         typeof parsed.appliedDiscount.valid === "boolean"
           ? (parsed.appliedDiscount as DiscountResult)
           : null,
+      ownerUserId:
+        typeof parsed.ownerUserId === "string" ? parsed.ownerUserId : null,
     };
   } catch {
     return EMPTY_CART; // unreadable data — start with an empty cart
@@ -147,12 +153,13 @@ async function pushCartToServer(
   generation = sessionGeneration,
 ): Promise<void> {
   if (!authenticatedUserId || generation !== sessionGeneration) return;
+  const boundedLines = lines.slice(0, MAX_SERVER_SYNC_ITEMS);
   try {
     await fetch("/api/v1/storefront/cart", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        items: lines.map((line) => ({
+        items: boundedLines.map((line) => ({
           ...(line.offerItemId ? { offerItemId: line.offerItemId } : {}),
           productId: line.productId,
           variation: line.variation,
@@ -176,6 +183,10 @@ export async function syncCartSession(userId: string | null): Promise<void> {
     initializedUserId = null;
     sessionGeneration += 1;
     removedOfferItemIdsDuringSync.clear();
+    editedOfferItemIdsDuringSync.clear();
+    if (readState().ownerUserId) {
+      writeState(EMPTY_CART, false);
+    }
     return;
   }
   if (authenticatedUserId === userId && initializedUserId === userId) {
@@ -190,6 +201,7 @@ export async function syncCartSession(userId: string | null): Promise<void> {
   const generation = sessionGeneration;
   const startRevision = cartRevision;
   removedOfferItemIdsDuringSync = new Set<string>();
+  editedOfferItemIdsDuringSync = new Set<string>();
 
   try {
     const response = await fetch("/api/v1/storefront/cart", {
@@ -202,11 +214,18 @@ export async function syncCartSession(userId: string | null): Promise<void> {
 
     initializedUserId = userId;
     const serverItems = payload.data?.items ?? [];
-    const current = readState();
+    const rawCurrent = readState();
+    const current =
+      rawCurrent.ownerUserId && rawCurrent.ownerUserId !== userId
+        ? EMPTY_CART
+        : rawCurrent;
 
     if (serverItems.length === 0) {
       if (current.lines.some((line) => Boolean(line.offerItemId))) {
         await pushCartToServer(current.lines, generation);
+      }
+      if (current.ownerUserId !== userId) {
+        writeState({ ...current, ownerUserId: userId }, false);
       }
       return;
     }
@@ -214,7 +233,7 @@ export async function syncCartSession(userId: string | null): Promise<void> {
     const editedDuringFetch = cartRevision !== startRevision;
     const mergedLines = [...current.lines];
     const serverOfferIds = new Set(serverItems.map((item) => item.offerItemId));
-    let addedFromServer = false;
+    let changedFromServer = current.ownerUserId !== userId;
 
     for (const serverItem of serverItems) {
       if (
@@ -223,10 +242,11 @@ export async function syncCartSession(userId: string | null): Promise<void> {
       ) {
         continue;
       }
-      const existing = mergedLines.find(
+      const existingIndex = mergedLines.findIndex(
         (line) => line.offerItemId === serverItem.offerItemId,
       );
-      if (!existing) {
+      const serverQty = clampQuantity(serverItem.quantity);
+      if (existingIndex === -1) {
         const nullVariationId = `${serverItem.productId}::`;
         const hasNullVariationLine = mergedLines.some(
           (line) => line.lineId === nullVariationId,
@@ -238,14 +258,26 @@ export async function syncCartSession(userId: string | null): Promise<void> {
           productId: serverItem.productId,
           offerItemId: serverItem.offerItemId,
           variation: null,
-          quantity: clampQuantity(serverItem.quantity),
+          quantity: serverQty,
         });
-        addedFromServer = true;
+        changedFromServer = true;
+      } else if (
+        !editedOfferItemIdsDuringSync.has(serverItem.offerItemId) &&
+        mergedLines[existingIndex].quantity !== serverQty
+      ) {
+        mergedLines[existingIndex] = {
+          ...mergedLines[existingIndex],
+          quantity: serverQty,
+        };
+        changedFromServer = true;
       }
     }
 
-    if (addedFromServer) {
-      writeState({ ...current, lines: mergedLines }, false);
+    if (changedFromServer) {
+      writeState(
+        { ...current, lines: mergedLines, ownerUserId: userId },
+        false,
+      );
     }
 
     const hasLocalOnlyOfferItems = mergedLines.some(
@@ -285,6 +317,10 @@ export function addToCart(
       (offerItemId && line.offerItemId === offerItemId) ||
       line.lineId === lineId,
   );
+  const editedOfferId = offerItemId ?? existing?.offerItemId;
+  if (editedOfferId) {
+    editedOfferItemIdsDuringSync.add(editedOfferId);
+  }
   const lines = existing
     ? state.lines.map((line) =>
         line.lineId === existing.lineId
@@ -310,6 +346,10 @@ export function addToCart(
 
 export function setLineQuantity(lineId: string, quantity: number): void {
   const state = readState();
+  const target = state.lines.find((line) => line.lineId === lineId);
+  if (target?.offerItemId) {
+    editedOfferItemIdsDuringSync.add(target.offerItemId);
+  }
   writeState(
     {
       ...state,
