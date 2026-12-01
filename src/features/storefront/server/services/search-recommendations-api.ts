@@ -103,7 +103,10 @@ function namedCatalogProducts(
     return [{ productId: row.productId, name: row.name }];
   });
 }
-function parseItem(raw: unknown, pageOrigin: string): RecommendationItem | null {
+function parseItem(
+  raw: unknown,
+  pageOrigin: string,
+): RecommendationItem | null {
   if (typeof raw !== "object" || raw === null) return null;
   const item = raw as Record<string, unknown>;
 

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { imagesForRecommendation, relatedProductsSource } from "./related-products";
+import {
+  imagesForRecommendation,
+  relatedProductsSource,
+} from "./related-products";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -28,12 +31,16 @@ describe("relatedProductsSource", () => {
 describe("imagesForRecommendation", () => {
   it("uses the published sample photo when the catalog sends no image", () => {
     expect(
-      imagesForRecommendation("Ceramic Coffee Mug", [], [
-        {
-          name: "Ceramic Coffee Mug",
-          images: ["/assets/images/products/coffee-mug.jpg"],
-        },
-      ]),
+      imagesForRecommendation(
+        "Ceramic Coffee Mug",
+        [],
+        [
+          {
+            name: "Ceramic Coffee Mug",
+            images: ["/assets/images/products/coffee-mug.jpg"],
+          },
+        ],
+      ),
     ).toEqual(["/assets/images/products/coffee-mug.jpg"]);
   });
 });
