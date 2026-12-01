@@ -3595,27 +3595,9 @@ button {
 
 .storefront-account section[aria-labelledby="account-password"] form {
   max-width: 100%;
-}
-
-@media (min-width: 640px) {
-  .storefront-account section[aria-labelledby="account-password"] form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    align-items: start;
-  }
-
-  .storefront-account
-    section[aria-labelledby="account-password"]
-    form
-    > div:first-child,
-  .storefront-account section[aria-labelledby="account-password"] form > label,
-  .storefront-account
-    section[aria-labelledby="account-password"]
-    form
-    > div:last-child {
-    grid-column: 1 / -1;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .storefront-account h1 {
