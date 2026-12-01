@@ -62,7 +62,7 @@ export default async function StorefrontAccountProfilePage() {
   return (
     <div className="storefront-account" data-email-verified={emailVerified}>
       <div className="storefront-account__shell">
-        <aside
+        <nav
           aria-label="Account navigation"
           className="storefront-account__nav"
         >
@@ -85,6 +85,7 @@ export default async function StorefrontAccountProfilePage() {
           >
             <NavIcon paths={NAV_ICONS.orders} />
             <span>Orders</span>
+            <span className="storefront-account__nav-badge">Soon</span>
           </span>
           <span
             aria-hidden="true"
@@ -98,7 +99,7 @@ export default async function StorefrontAccountProfilePage() {
             <NavIcon paths={NAV_ICONS.logout} />
             <span>Log out</span>
           </SignOutButton>
-        </aside>
+        </nav>
 
         <div className="storefront-account__content">
           <OwnAccountView result={result} />

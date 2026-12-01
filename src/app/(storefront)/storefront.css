@@ -821,6 +821,12 @@ a:hover {
     transform 150ms ease,
     visibility 150ms;
 }
+@media (prefers-reduced-motion: reduce) {
+  .account-menu__panel {
+    transition: none;
+    transform: none;
+  }
+}
 /* Hover bridge, so moving from the trigger to the panel keeps it open */
 .account-menu__panel::before {
   content: "";
@@ -851,13 +857,54 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: 44px;
   padding: 10px 20px;
   color: var(--hdr-ink);
   font-size: 15.5px;
 }
+.account-menu__link > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .account-menu__link:hover {
   text-decoration: none;
   background: var(--calm-bg);
+}
+.account-menu__link:focus-visible {
+  outline: 2px solid var(--calm-accent);
+  outline-offset: -2px;
+}
+.account-menu__staff-item {
+  padding: 2px 10px;
+}
+.account-menu__staff-divider {
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hdr-line);
+}
+.account-menu__link--staff {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--calm-accent);
+  background: var(--calm-bg);
+  border: 1px solid color-mix(in srgb, var(--calm-accent) 22%, transparent);
+}
+.account-menu__link--staff:hover {
+  background: color-mix(in srgb, var(--calm-accent) 12%, var(--calm-bg));
+}
+.account-menu__staff-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--calm-accent);
+  background: color-mix(in srgb, var(--calm-accent) 14%, transparent);
 }
 .account-menu__icon {
   width: 22px;
@@ -3494,7 +3541,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: var(--radius);
   color: var(--color-neutral-800, #343a40);
@@ -3505,6 +3552,15 @@ button {
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
+}
+.storefront-account__nav-link:focus-visible {
+  outline: 2px solid var(--color-border-focus, var(--color-primary));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-account__nav-link {
+    transition: none;
+  }
 }
 
 .storefront-account__nav-link--disabled {
@@ -3764,7 +3820,7 @@ button {
   section[aria-labelledby="account-password"]
   button[type="submit"] {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--primary-foreground, #ffffff);
   border-radius: var(--radius);
   font-weight: 600;
 }
