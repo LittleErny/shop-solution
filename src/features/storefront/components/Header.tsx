@@ -15,7 +15,14 @@
  * globals.css.
  */
 
-import { Suspense, useEffect, useId, useRef, useState, type RefObject } from "react";
+import {
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/features/admin-identity";
@@ -453,7 +460,11 @@ function SearchForm({
 
   return (
     <div className="site-header__search-wrap">
-      <form action={ROUTES.catalogue} method="get" className="site-header__search">
+      <form
+        action={ROUTES.catalogue}
+        method="get"
+        className="site-header__search"
+      >
         <Icon d={ICONS.search} className="site-header__search-icon" />
         <input
           ref={inputRef}
