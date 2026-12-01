@@ -94,17 +94,6 @@ function ChangePasswordFields({
   const lengthMet =
     newPassword.length >= passwordMinLength &&
     newPassword.length <= passwordMaxLength;
-  const recommendations = [
-    {
-      label: "Uppercase & lowercase",
-      met: /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword),
-    },
-    { label: "At least 1 number", met: /\d/.test(newPassword) },
-    {
-      label: "At least 1 special character",
-      met: /[^A-Za-z0-9]/.test(newPassword),
-    },
-  ];
 
   return (
     <>
@@ -165,27 +154,15 @@ function ChangePasswordFields({
             <EyeIcon visible={showNew} />
           </button>
         </div>
-        <div id={`${id}-new-hint`} className="space-y-1 pt-0.5 text-xs">
-          <p
-            className={lengthMet ? "text-emerald-700" : "text-muted-foreground"}
-          >
-            {lengthMet ? "✓" : "•"} Required: {passwordMinLength} to{" "}
-            {passwordMaxLength} characters
-          </p>
-          <p className="text-muted-foreground">Recommended (optional):</p>
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {recommendations.map((rule) => (
-              <li
-                key={rule.label}
-                className={
-                  rule.met ? "text-emerald-700" : "text-muted-foreground"
-                }
-              >
-                {rule.met ? "✓" : "•"} {rule.label}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p
+          id={`${id}-new-hint`}
+          className={`pt-0.5 text-xs ${
+            lengthMet ? "font-medium text-emerald-700" : "text-muted-foreground"
+          }`}
+        >
+          {lengthMet ? "✓" : "•"} {passwordMinLength} to {passwordMaxLength}{" "}
+          characters
+        </p>
         {newError && (
           <p id={`${id}-new-error`} className="text-sm text-destructive">
             {newError}
