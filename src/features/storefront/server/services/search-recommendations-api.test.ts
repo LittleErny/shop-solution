@@ -88,7 +88,9 @@ describe("getSimilarProducts", () => {
     const result = await getSimilarProducts("P-2", 4, "Ceramic Coffee Mug");
     expect(result.status).toBe("ok");
     if (result.status === "ok") {
-      expect(result.items.map((item) => item.name)).toEqual(["Metal Desk Lamp"]);
+      expect(result.items.map((item) => item.name)).toEqual([
+        "Metal Desk Lamp",
+      ]);
     }
   });
 });
