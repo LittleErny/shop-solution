@@ -227,8 +227,14 @@ export async function syncCartSession(userId: string | null): Promise<void> {
         (line) => line.offerItemId === serverItem.offerItemId,
       );
       if (!existing) {
+        const nullVariationId = `${serverItem.productId}::`;
+        const hasNullVariationLine = mergedLines.some(
+          (line) => line.lineId === nullVariationId,
+        );
         mergedLines.push({
-          lineId: `${serverItem.productId}::${serverItem.offerItemId}`,
+          lineId: hasNullVariationLine
+            ? `${serverItem.productId}::${serverItem.offerItemId}`
+            : nullVariationId,
           productId: serverItem.productId,
           offerItemId: serverItem.offerItemId,
           variation: null,
@@ -274,10 +280,14 @@ export function addToCart(
 ): void {
   const state = readState();
   const lineId = `${productId}::${variation ?? ""}`;
-  const existing = state.lines.find((line) => line.lineId === lineId);
+  const existing = state.lines.find(
+    (line) =>
+      (offerItemId && line.offerItemId === offerItemId) ||
+      line.lineId === lineId,
+  );
   const lines = existing
     ? state.lines.map((line) =>
-        line.lineId === lineId
+        line.lineId === existing.lineId
           ? {
               ...line,
               ...(offerItemId ? { offerItemId } : {}),
