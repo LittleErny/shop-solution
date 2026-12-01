@@ -56,18 +56,6 @@ export const aboutGroup: FooterLinkGroup = {
   ],
 };
 
-/** Team pages that exist in this app, shown in the bottom bar. */
-export const workspaceLinks: FooterLink[] = [
-  { label: "Sell", href: ROUTES.seller },
-  { label: "Account", href: ROUTES.account },
-  { label: "Support", href: ROUTES.messages },
-  { label: "Invoices", href: ROUTES.invoices },
-  { label: "Promotions", href: ROUTES.promotions },
-  { label: "Customers", href: ROUTES.customers },
-  { label: "Shipments", href: ROUTES.shipments },
-  { label: "Staff", href: ROUTES.staff },
-];
-
 /** Legal pages that already existed in the footer; kept reachable. */
 export const legalLinks: FooterLink[] = [
   { label: "Terms & Conditions", href: ROUTES.terms },

@@ -1275,21 +1275,6 @@ a.site-footer__link:hover {
 }
 
 /* Bottom bar */
-.site-footer__workspaces {
-  flex: 1 0 100%;
-}
-.site-footer__workspace-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.site-footer__workspace-links .site-footer__link {
-  font-size: 14px;
-  font-weight: 600;
-}
 .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
