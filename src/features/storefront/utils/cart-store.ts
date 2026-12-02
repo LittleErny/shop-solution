@@ -450,6 +450,7 @@ export function summariseCart(state: CartState, shippingCost = 0): CartSummary {
     items.push({
       itemId: line.lineId,
       productId: product.productId,
+      ...(line.offerItemId ? { offerItemId: line.offerItemId } : {}),
       categoryId: product.category,
       productName: product.name,
       sellerName: product.sellerName,
