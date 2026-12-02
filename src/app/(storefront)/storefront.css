@@ -893,6 +893,12 @@ a:hover {
   background: var(--calm-bg);
   border: 1px solid var(--hdr-line);
 }
+.account-menu__link--staff > span:first-of-type {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
 .account-menu__link--staff:hover {
   background: var(--secondary, #e7edef);
   border-color: var(--border-emphasis, var(--hdr-line));
