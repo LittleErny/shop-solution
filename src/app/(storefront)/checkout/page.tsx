@@ -147,15 +147,20 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
         {STEPS.map((step, idx) => {
           const isActive = step.id === currentStep;
           const isCompleted = step.id < currentStep;
+          const isLast = idx === STEPS.length - 1;
           return (
             <li
               key={step.id}
-              className="flex items-center flex-1"
+              className={
+                isLast
+                  ? "flex items-center shrink-0"
+                  : "flex items-center flex-1 min-w-0"
+              }
               aria-current={isActive ? "step" : undefined}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <div
-                  className="w-7 h-7 flex items-center justify-center text-xs font-semibold transition-colors"
+                  className="w-7 h-7 shrink-0 flex items-center justify-center text-xs font-semibold transition-colors"
                   style={{
                     borderRadius: "var(--radius)",
                     background:
@@ -180,7 +185,7 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
                 </span>
                 <span
                   aria-hidden="true"
-                  className="text-xs hidden sm:inline-block font-medium"
+                  className="text-xs hidden sm:inline-block font-medium whitespace-nowrap"
                   style={{
                     color: isActive
                       ? "var(--color-primary)"
@@ -194,7 +199,7 @@ function ProgressBar({ currentStep }: { currentStep: Step }) {
                 </span>
               </div>
               {/* Connector line */}
-              {idx < STEPS.length - 1 && (
+              {!isLast && (
                 <div
                   className="flex-1 h-0.5 mx-3"
                   style={{
