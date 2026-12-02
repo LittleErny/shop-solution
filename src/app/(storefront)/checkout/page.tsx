@@ -1869,6 +1869,14 @@ export default function CheckoutPage() {
       selectedShipping.code ||
       (selectedShipping.id === "express-delivery" ? "EXPRESS" : "STANDARD");
 
+    const appliedCode = summary.discount?.valid
+      ? summary.discountCode
+      : summary.discountAmount > 0
+        ? summary.discountCode
+        : null;
+    const isPromotion = summary.discount?.appliedBy === "promotion";
+    const eventDiscountCode = isPromotion ? null : appliedCode;
+
     const order = await submitCheckoutOrder(
       {
         customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
@@ -1882,20 +1890,13 @@ export default function CheckoutPage() {
         paymentMethod: paymentMethodLabel,
         cartItems: summary.items,
         subtotal: summary.subtotal,
+        discountCode: eventDiscountCode,
         discountAmount: summary.discountAmount,
         totalAmount: summary.total,
         currency: "EUR",
       },
       !isGuestMode,
     );
-
-    const appliedCode = summary.discount?.valid
-      ? summary.discountCode
-      : summary.discountAmount > 0
-        ? summary.discountCode
-        : null;
-    const isPromotion = summary.discount?.appliedBy === "promotion";
-    const eventDiscountCode = isPromotion ? null : appliedCode;
 
     setConfirmation({
       order,

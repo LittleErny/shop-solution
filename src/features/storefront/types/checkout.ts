@@ -89,6 +89,7 @@ export interface ShippingMethod {
 
 export interface CheckoutOrderSummary {
   subtotal: number;
+  discountCode?: string | null;
   discountAmount: number;
   promoCode?: string;
   shippingCost: number;
@@ -109,6 +110,7 @@ export interface CheckoutData {
   paymentReference?: string;
   cartItems: CheckoutCartItem[];
   subtotal: number;
+  discountCode?: string | null;
   discountAmount: number;
   totalAmount: number;
   currency: "EUR";

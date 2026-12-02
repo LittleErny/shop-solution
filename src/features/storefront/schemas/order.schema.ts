@@ -22,6 +22,7 @@ export const placeOrderSchema = z.object({
   shippingAddress: orderAddressInputSchema,
   shippingMethodCode: z.enum(["STANDARD", "EXPRESS"]),
   paymentMethod: z.string().trim().min(1).max(120),
+  discountCode: z.string().trim().min(1).max(64).optional().nullable(),
   discountMinor: z.number().int().min(0).max(100_000_000).default(0),
   items: z.array(orderItemInputSchema).min(1).max(100),
 });

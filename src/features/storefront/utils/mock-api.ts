@@ -403,6 +403,9 @@ export async function submitCheckoutOrder(
       },
       shippingMethodCode,
       paymentMethod: checkoutData.paymentMethod,
+      ...(checkoutData.discountCode
+        ? { discountCode: checkoutData.discountCode }
+        : {}),
       discountMinor: Math.max(0, Math.round(checkoutData.discountAmount * 100)),
       items: checkoutData.cartItems.map((item) => ({
         productId: item.productId,
