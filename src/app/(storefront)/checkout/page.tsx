@@ -43,7 +43,7 @@ import {
 import {
   OrderError,
   fetchShippingMethods,
-  placeOrder,
+  submitCheckoutOrder,
 } from "@/features/storefront/utils/mock-api";
 import { recordOrderPlacedEvent } from "@/features/storefront/utils/marketing-api";
 import {
@@ -1869,21 +1869,6 @@ export default function CheckoutPage() {
       selectedShipping.code ||
       (selectedShipping.id === "express-delivery" ? "EXPRESS" : "STANDARD");
 
-    const order = await placeOrder({
-      customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
-      guestEmail: isGuestMode ? guestEmail.trim() : null,
-      shippingAddress,
-      billingAddress: billingSameAsShipping ? shippingAddress : billingAddress,
-      shippingMethod: selectedShipping.label,
-      shippingMethodCode,
-      paymentMethod: paymentMethodLabel,
-      cartItems: summary.items,
-      subtotal: summary.subtotal,
-      discountAmount: summary.discountAmount,
-      totalAmount: summary.total,
-      currency: "EUR",
-    });
-
     const appliedCode = summary.discount?.valid
       ? summary.discountCode
       : summary.discountAmount > 0
@@ -1891,6 +1876,27 @@ export default function CheckoutPage() {
         : null;
     const isPromotion = summary.discount?.appliedBy === "promotion";
     const eventDiscountCode = isPromotion ? null : appliedCode;
+
+    const order = await submitCheckoutOrder(
+      {
+        customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
+        guestEmail: isGuestMode ? guestEmail.trim() : null,
+        shippingAddress,
+        billingAddress: billingSameAsShipping
+          ? shippingAddress
+          : billingAddress,
+        shippingMethod: selectedShipping.label,
+        shippingMethodCode,
+        paymentMethod: paymentMethodLabel,
+        cartItems: summary.items,
+        subtotal: summary.subtotal,
+        discountCode: eventDiscountCode,
+        discountAmount: summary.discountAmount,
+        totalAmount: summary.total,
+        currency: "EUR",
+      },
+      !isGuestMode,
+    );
 
     setConfirmation({
       order,
@@ -1906,7 +1912,9 @@ export default function CheckoutPage() {
     // Notify Marketing of order placement (records redemption if discount applied; omitted if automatic promotion won, MAR-21)
     recordOrderPlacedEvent({
       orderId: order.orderId,
-      customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
+      customerId:
+        order.customerId ??
+        (isGuestMode ? null : mockLoggedInCustomer.customerId),
       guestEmail: isGuestMode ? guestEmail.trim() : null,
       items: summary.items,
       total: summary.total,
