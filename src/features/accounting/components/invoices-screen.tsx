@@ -13,14 +13,11 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import {
-  getInvoice,
-  invoicePaidOrders,
-  listInvoices,
-} from "../server/services/invoices";
+import { getInvoice, listInvoices } from "../server/services/invoices";
 import { checkAccountingStaff } from "../server/session";
 import { formatMinor } from "../utils/money";
 import { InvoiceDetail } from "./invoice-detail";
+import { ReceiveDemoOrder } from "./receive-demo-order";
 
 const ACCESS_MESSAGES = {
   401: "Sign in with the shared shop login to see invoices.",
@@ -36,18 +33,13 @@ function single(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 }
 
-/** /accounting/invoices: every paid order in the shop database gets its invoice; staff see them here. */
+/** /accounting/invoices: Accounting receives the paid order, creates the invoice, shows it. */
 export async function InvoicesScreen({
   searchParams,
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const requestHeaders = await headers();
-  const access = await checkAccountingStaff(requestHeaders, "invoices:read");
-  // Accounts that may also create invoices pick up paid orders that have none yet.
-  const mayWrite =
-    access.ok &&
-    (await checkAccountingStaff(requestHeaders, "invoices:write")).ok;
+  const access = await checkAccountingStaff(await headers(), "invoices:read");
   const search: Search = {
     orderId: single(searchParams.orderId),
     invoice: single(searchParams.invoice),
@@ -63,7 +55,7 @@ export async function InvoicesScreen({
           </p>
         </header>
         {access.ok ? (
-          <InvoicesContent search={search} mayWrite={mayWrite} />
+          <InvoicesContent search={search} demo={access.mode === "demo"} />
         ) : (
           <Card>
             <CardContent className="p-6">
@@ -78,13 +70,11 @@ export async function InvoicesScreen({
 
 async function InvoicesContent({
   search,
-  mayWrite,
+  demo,
 }: {
   search: Search;
-  mayWrite: boolean;
+  demo: boolean;
 }) {
-  // Invoice paid orders first, so the list below already shows them.
-  const sync = mayWrite ? await invoicePaidOrders() : null;
   const [listed, selected] = await Promise.all([
     listInvoices(search.orderId ? { orderId: search.orderId } : {}),
     search.invoice ? getInvoice(search.invoice) : Promise.resolve(null),
@@ -92,42 +82,22 @@ async function InvoicesContent({
 
   return (
     <>
-      {sync?.ok && sync.data.created.length > 0 && (
-        <p role="status" className="text-sm">
-          {sync.data.created.length === 1
-            ? "1 new paid order was invoiced: "
-            : `${sync.data.created.length} new paid orders were invoiced: `}
-          {sync.data.created.join(", ")}.
-        </p>
-      )}
-      {sync?.ok && sync.data.problems.length > 0 && (
+      {demo && (
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>Paid orders without an invoice</h2>
+              <h2>Receive a paid order</h2>
             </CardTitle>
             <CardDescription>
-              These orders are paid, but their stored amounts do not add up, so
-              Accounting issued no invoice. The order owner (Storefront) has to
-              correct them.
+              Demo mode: plays Storefront&apos;s part. A paid order (jumper with
+              10 % off, a Marketplace book, shipping) arrives the way checkout
+              sends it, and Accounting turns it into a paid invoice.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul role="alert" className="grid gap-2 text-sm">
-              {sync.data.problems.map((problem) => (
-                <li key={problem.orderId}>
-                  <span className="font-mono">{problem.orderId}</span>:{" "}
-                  {problem.message}
-                </li>
-              ))}
-            </ul>
+            <ReceiveDemoOrder />
           </CardContent>
         </Card>
-      )}
-      {sync && !sync.ok && (
-        <p role="alert" className="text-sm text-destructive">
-          {sync.message}
-        </p>
       )}
 
       {selected &&
@@ -161,7 +131,7 @@ async function InvoicesContent({
                 id="orderId"
                 name="orderId"
                 defaultValue={search.orderId ?? ""}
-                placeholder="e.g. O-123456"
+                placeholder="e.g. cm4x0k2a90000abcd1234efgh"
                 autoComplete="off"
                 className="min-h-11"
               />
@@ -186,7 +156,7 @@ async function InvoicesContent({
             <p className="text-muted-foreground">
               {search.orderId
                 ? "This order has no invoice. A failed purchase never gets one."
-                : "No invoices yet. They appear here as soon as an order is paid."}
+                : "No invoices yet. They appear here when a paid order arrives."}
             </p>
           ) : (
             <div
