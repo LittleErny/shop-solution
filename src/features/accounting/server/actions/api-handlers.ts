@@ -9,12 +9,18 @@ import {
   listInvoices,
   resetAccounting,
 } from "../services/invoices";
+import {
+  approvePayment,
+  listPaymentsToApprove,
+  rejectPayment,
+} from "../services/payments";
 import { checkAccountingStaff, type AccountingPermission } from "../session";
 
-// /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml 2.0.0)
+// /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml 2.1.0)
 //   success: { "data": ... }
 //   error:   { "error": { "code", "message", "fieldErrors"? } }  (the shared envelope)
-// Storefront's server code calls invoiceOrder(orderId) directly instead of these routes.
+// Storefront saves orders with a PENDING payment; Accounting staff approve them here or in
+// the invoice workspace.
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -119,4 +125,38 @@ export function getInvoiceHandler(request: Request, context: IdContext) {
 // Admin & Identity's reset; answers 404 everywhere else.
 export async function resetHandler() {
   return respond(await resetAccounting());
+}
+
+// GET /api/v1/accounting/payments   orders whose payment waits for approval
+export function listPaymentsHandler(request: Request) {
+  return asStaff(request, "invoices:read", async () =>
+    respond(await listPaymentsToApprove()),
+  );
+}
+
+type OrderContext = { params: Promise<{ orderId: string }> };
+
+async function orderIdOf(context: OrderContext) {
+  const { orderId } = await context.params;
+  try {
+    return decodeURIComponent(orderId);
+  } catch {
+    return orderId;
+  }
+}
+
+// POST /api/v1/accounting/payments/{orderId}/approve
+//   confirms the payment, writes the invoice, requests the shipment
+export function approvePaymentHandler(request: Request, context: OrderContext) {
+  return asStaff(request, "invoices:write", async () => {
+    const result = await approvePayment(await orderIdOf(context));
+    return respond(result, result.ok && result.data.approved ? 201 : 200);
+  });
+}
+
+// POST /api/v1/accounting/payments/{orderId}/reject   the payment becomes FAILED
+export function rejectPaymentHandler(request: Request, context: OrderContext) {
+  return asStaff(request, "invoices:write", async () =>
+    respond(await rejectPayment(await orderIdOf(context))),
+  );
 }

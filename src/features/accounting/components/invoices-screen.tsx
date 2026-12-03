@@ -18,9 +18,11 @@ import {
   invoicePaidOrders,
   listInvoices,
 } from "../server/services/invoices";
+import { listPaymentsToApprove } from "../server/services/payments";
 import { checkAccountingStaff } from "../server/session";
 import { formatMinor } from "../utils/money";
 import { InvoiceDetail } from "./invoice-detail";
+import { PaymentsToApprove } from "./payment-decision";
 
 const ACCESS_MESSAGES = {
   401: "Sign in with the shared shop login to see invoices.",
@@ -36,7 +38,7 @@ function single(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 }
 
-/** /accounting/invoices: every paid order in the shop database gets its invoice; staff see them here. */
+/** /accounting/invoices: Accounting approves payments; every approved order gets its invoice. */
 export async function InvoicesScreen({
   searchParams,
 }: {
@@ -44,7 +46,7 @@ export async function InvoicesScreen({
 }) {
   const requestHeaders = await headers();
   const access = await checkAccountingStaff(requestHeaders, "invoices:read");
-  // Accounts that may also create invoices pick up paid orders that have none yet.
+  // Accounts that may also create invoices approve payments and pick up paid orders.
   const mayWrite =
     access.ok &&
     (await checkAccountingStaff(requestHeaders, "invoices:write")).ok;
@@ -59,7 +61,8 @@ export async function InvoicesScreen({
         <header className="grid gap-1">
           <h1 className="text-2xl font-semibold">Invoices</h1>
           <p className="text-muted-foreground">
-            Every paid order becomes one invoice with German VAT. Accounting.
+            Accounting approves each payment; every approved order becomes one
+            invoice with German VAT and goes to Logistics.
           </p>
         </header>
         {access.ok ? (
@@ -85,13 +88,36 @@ async function InvoicesContent({
 }) {
   // Invoice paid orders first, so the list below already shows them.
   const sync = mayWrite ? await invoicePaidOrders() : null;
-  const [listed, selected] = await Promise.all([
+  const [listed, selected, toApprove] = await Promise.all([
     listInvoices(search.orderId ? { orderId: search.orderId } : {}),
     search.invoice ? getInvoice(search.invoice) : Promise.resolve(null),
+    listPaymentsToApprove(),
   ]);
 
   return (
     <>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Payments to approve</h2>
+          </CardTitle>
+          <CardDescription>
+            Orders Storefront saved with a pending payment. Approve to confirm
+            the payment, issue the invoice and send the order to Logistics;
+            reject to stop it.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {toApprove.ok ? (
+            <PaymentsToApprove payments={toApprove.data} mayWrite={mayWrite} />
+          ) : (
+            <p role="alert" className="text-sm text-destructive">
+              {toApprove.message}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       {sync?.ok && sync.data.created.length > 0 && (
         <p role="status" className="text-sm">
           {sync.data.created.length === 1
@@ -132,7 +158,7 @@ async function InvoicesContent({
 
       {selected &&
         (selected.ok ? (
-          <InvoiceDetail invoice={selected.data} />
+          <InvoiceDetail invoice={selected.data} mayWrite={mayWrite} />
         ) : (
           <Card>
             <CardContent className="p-6">
@@ -185,8 +211,8 @@ async function InvoicesContent({
           ) : listed.data.length === 0 ? (
             <p className="text-muted-foreground">
               {search.orderId
-                ? "This order has no invoice. A failed purchase never gets one."
-                : "No invoices yet. They appear here as soon as an order is paid."}
+                ? "This order has no invoice: its payment is not approved (or it failed)."
+                : "No invoices yet. They appear here once a payment is approved."}
             </p>
           ) : (
             <div
