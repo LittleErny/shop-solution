@@ -35,7 +35,7 @@ To make the listing public, sign in as a moderator and call `POST /api/v1/market
 | `MARKETPLACE_MODERATOR_EMAILS` | Interim: comma-separated e-mails that may verify shops and moderate offers.                |
 | `MARKETPLACE_IMAGE_DIR`        | Interim local directory for image bytes. Defaults to `.data/marketplace-images` (ignored). |
 
-New uploads in the shared app use UploadThing. See [docs/uploads.md](../../../docs/uploads.md). Listing images on this feature still use `MARKETPLACE_IMAGE_DIR` until Marketplace moves them.
+New uploads in the shared app use UploadThing. See [docs/uploads.md](../../../docs/uploads.md). Save the returned URL on `OfferImage.url`. Listing images on this feature still use `MARKETPLACE_IMAGE_DIR` and `storageKey` until Marketplace moves them.
 
 ## Public contract
 

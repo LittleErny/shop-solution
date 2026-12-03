@@ -40,7 +40,7 @@ export function ProductPhotos() {
 }
 ```
 
-`onClientUploadComplete` receives `serverData.url` and `serverData.uploadedBy`. Store the URL on your own row, in the server action that writes the product, offer, or other record. The action imports `db` from `@/server/db`.
+`onClientUploadComplete` receives `serverData.url` and `serverData.uploadedBy`. Save `serverData.url` on the row that owns the file. For a product photo that is `OfferImage.url` in `prisma/schema.prisma`. The action that writes the row imports `db` from `@/server/db`. Older listing images may still have only `storageKey`.
 
 `UploadDropzone` is the same component with a drop area. Both are exported from `@/shared/components/uploadthing`.
 

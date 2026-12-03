@@ -14,7 +14,8 @@ Read this file first. The linked docs hold the detail. When you change a fact, u
 
 ## Data
 
-- Edit `prisma/schema.prisma`, then run `pnpm db:migrate --name <what-changed>`. Commit the schema and the new migration. Do not edit a migration that is already on main.
+- Each person uses their own Neon database in `DATABASE_URL`. Read [prisma/README.md](prisma/README.md).
+- Edit `prisma/schema.prisma`, then run `pnpm db:migrate --name <what-changed>`. Commit the schema and the migration folder Prisma generates. Do not write SQL yourself, and do not edit a migration that is already on main.
 - Store money as an integer number of cents plus a currency.
 
 ## Uploads

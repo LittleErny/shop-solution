@@ -41,7 +41,7 @@ See [feature structure and imports](docs/feature-guide.md), [technology and API 
 - Git and a GitHub account.
 - Node.js 24 LTS.
 - pnpm **12.14.0**, matching `packageManager` in `package.json`.
-- Docker with its daemon running, for local PostgreSQL.
+- A free [Neon](https://neon.tech) database, or Docker if you run PostgreSQL on your machine.
 
 If pnpm is not available, install the pinned version using your Node package manager:
 
@@ -76,22 +76,25 @@ On PowerShell, use `Copy-Item .env.example .env` instead of `cp`. Generate a ran
 Paste the generated secret into your local `.env`:
 
 ```dotenv
-DATABASE_URL="postgresql://shop:shop@localhost:5432/shop"
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
 BETTER_AUTH_URL="http://localhost:3000"
 BETTER_AUTH_SECRET="paste-your-generated-secret-here"
 UPLOADTHING_TOKEN=""
 ```
 
-These database credentials are for local development only. `UPLOADTHING_TOKEN` is only needed for image uploads. See [docs/uploads.md](docs/uploads.md). Each student uses their own database and auth secret. `.env` is ignored by Git; `.env.example` documents configuration without real secrets.
+Create your own Neon project and paste its connection string into `DATABASE_URL`. Each student uses their own database and auth secret. `.env` is ignored by Git. `UPLOADTHING_TOKEN` is only needed for image uploads. See [docs/uploads.md](docs/uploads.md) and the [database guide](prisma/README.md).
 
 ### Start the application
 
 ```sh
-docker compose up -d db
 pnpm db:generate
 pnpm db:deploy
 pnpm dev
 ```
+
+`pnpm db:deploy` applies the migrations already in the repo to your Neon database. To add a column or a table, edit `prisma/schema.prisma` and run `pnpm db:migrate --name what-changed`. Commit the schema and the folder Prisma generates. Do not write a migration SQL file by hand. There is no shared seed command yet.
+
+Docker remains optional. `docker compose up -d db` starts Postgres on this machine. Use `DATABASE_URL="postgresql://shop:shop@localhost:5432/shop"` with it, then run the same `pnpm db:deploy`.
 
 `pnpm dev` starts this shared Next.js application and the Discovery
 workbench at
