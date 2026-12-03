@@ -23,12 +23,9 @@ const ADMIN_DASHBOARD: WorkspaceLinkItem = {
 
 async function hasPermission(
   headers: Headers,
-  permission: string,
+  permission: ShopPermission,
 ): Promise<boolean> {
-  const result = await checkShopPermission(
-    headers,
-    permission as ShopPermission,
-  );
+  const result = await checkShopPermission(headers, permission);
   return result.kind === "allowed";
 }
 
@@ -49,7 +46,7 @@ export async function getWorkspacesHandler(
       hasPermission(request.headers, "invoices:read"),
       hasPermission(request.headers, "customers:read"),
       hasPermission(request.headers, "tickets:read"),
-      hasPermission(request.headers, "marketing_manager"),
+      hasPermission(request.headers, "promotions:read"),
     ]);
 
   if (isAdmin) {
