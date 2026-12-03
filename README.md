@@ -20,7 +20,7 @@ The application includes Next.js, shared UI components, Better Auth wiring, and 
 
 Two team workflows are available to try. The [Search discovery workbench](docs/search-recommendations/README.md) uses a demo catalog, and the [Logistics workspace](src/features/logistics/README.md) has a local shipment demo. The separate Admin & Identity app provides the session and permission checks used by the Search demo. The shared Better Auth handler is wired up, and the common account flows and other shop integrations are still being developed. See the [verification notes](docs/verification.md) for what has been tested.
 
-The proposed merge policy requires **two reviewers from two different groups other than the PR author's group**. Workflow code is included; enforcement requires a populated class roster and GitHub branch protection. These settings are not established just by cloning this repository.
+A pull request merges after **two approving reviews**. The reviewers may be on the same team or on different teams. GitHub branch protection on `main` enforces that count. Cloning the repository does not turn the protection on. See the [contribution guide](docs/contribution-guide.md).
 
 ## Repository structure
 
@@ -79,9 +79,10 @@ Paste the generated secret into your local `.env`:
 DATABASE_URL="postgresql://shop:shop@localhost:5432/shop"
 BETTER_AUTH_URL="http://localhost:3000"
 BETTER_AUTH_SECRET="paste-your-generated-secret-here"
+UPLOADTHING_TOKEN=""
 ```
 
-These database credentials are for local development only. Each student uses their own database and auth secret. `.env` is ignored by Git; `.env.example` documents configuration without real secrets.
+These database credentials are for local development only. `UPLOADTHING_TOKEN` is only needed for image uploads. See [docs/uploads.md](docs/uploads.md). Each student uses their own database and auth secret. `.env` is ignored by Git; `.env.example` documents configuration without real secrets.
 
 ### Start the application
 

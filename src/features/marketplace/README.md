@@ -35,6 +35,8 @@ To make the listing public, sign in as a moderator and call `POST /api/v1/market
 | `MARKETPLACE_MODERATOR_EMAILS` | Interim: comma-separated e-mails that may verify shops and moderate offers.                |
 | `MARKETPLACE_IMAGE_DIR`        | Interim local directory for image bytes. Defaults to `.data/marketplace-images` (ignored). |
 
+New uploads in the shared app use UploadThing. See [docs/uploads.md](../../../docs/uploads.md). Listing images on this feature still use `MARKETPLACE_IMAGE_DIR` until Marketplace moves them.
+
 ## Public contract
 
 - **OpenAPI:** [api/openapi.yaml](api/openapi.yaml), also served at `/api/v1/marketplace/openapi.yaml` and `/api/v1/marketplace/openapi.json`. It is generated from the Zod schemas the routes validate with ([api/openapi.ts](api/openapi.ts)). After changing a schema or route, run `node --import tsx scripts/export-marketplace-contract.ts` and commit the YAML. `tests/contract.test.ts` fails when the YAML is stale or a route and the document disagree.
