@@ -31,6 +31,7 @@ function paidOrder(
   return {
     customerId: "cus-1",
     paidMinor,
+    pendingPayment: null,
     existingInvoiceNumber: null,
     order: {
       orderId: "O-200002",

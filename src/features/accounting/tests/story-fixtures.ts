@@ -161,7 +161,9 @@ export type StoryLine = {
 /**
  * Saves an order the way Storefront does: Order with lines, a promotion's
  * OrderDiscount + OrderDiscountAllocation for discounted lines, and a Payment.
- * `paid: false` stores no payment (the failed purchase of step l).
+ * Storefront saves the payment PENDING for Accounting's approval (`paymentStatus`
+ * "PENDING"); "CONFIRMED" is an already approved payment. `paid: false` stores no
+ * payment (the failed purchase of step l). `withAddress` adds a delivery address.
  */
 export async function createOrder(
   db: Db,
@@ -171,6 +173,8 @@ export async function createOrder(
     lines: StoryLine[];
     shippingMethodId?: "acc-test-free" | "acc-test-standard";
     paid?: boolean;
+    paymentStatus?: "PENDING" | "CONFIRMED";
+    withAddress?: boolean;
     checkoutTaxTotalMinor?: number;
     unallocatedDiscountMinor?: number;
   },
@@ -222,9 +226,21 @@ export async function createOrder(
             operationKey: randomUUID(),
             provider: "card-test",
             providerReference: `PAY-${orderId}`,
-            status: "CONFIRMED",
+            status: options.paymentStatus ?? "CONFIRMED",
             amountMinor: grandTotal,
-            confirmedAt: new Date(),
+            confirmedAt:
+              options.paymentStatus === "PENDING" ? null : new Date(),
+          },
+        },
+      }),
+      ...(options.withAddress && {
+        deliveryAddress: {
+          create: {
+            recipientName: "Lea Hoffmann",
+            street: "Hauptstr. 5",
+            postalCode: "94469",
+            city: "Deggendorf",
+            country: "DE",
           },
         },
       }),

@@ -7,6 +7,7 @@ import {
 } from "@/shared/components/ui/card";
 import type { Invoice } from "../types/invoice";
 import { formatMinor } from "../utils/money";
+import { RetryShipment } from "./payment-decision";
 
 const PAYMENT_LABEL = { open: "Open", paid: "Paid", refunded: "Refunded" };
 // Logistics' shipment statuses (ShipmentStatus in the shared schema).
@@ -43,7 +44,13 @@ function Th({ children, end }: { children: React.ReactNode; end?: boolean }) {
   );
 }
 
-export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
+export function InvoiceDetail({
+  invoice,
+  mayWrite = false,
+}: {
+  invoice: Invoice;
+  mayWrite?: boolean;
+}) {
   const money = (minor: number | null) =>
     minor === null ? "–" : formatMinor(minor, invoice.currency);
   return (
@@ -95,6 +102,12 @@ export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             </dd>
           </div>
         </dl>
+
+        {mayWrite &&
+          invoice.paymentStatus === "paid" &&
+          invoice.shipmentStatus === null && (
+            <RetryShipment orderId={invoice.orderId} />
+          )}
 
         <div
           role="region"

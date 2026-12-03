@@ -38,7 +38,9 @@ const orderSelect = {
   },
   discounts: { select: { shippingMinor: true, reversedAt: true } },
   payments: {
+    orderBy: { createdAt: "asc" },
     select: {
+      id: true,
       status: true,
       amountMinor: true,
       refunds: { select: { amountMinor: true } },
@@ -54,6 +56,8 @@ export type OrderToInvoice = {
   customerId: string;
   /** Confirmed payments minus refunds. */
   paidMinor: number;
+  /** The payment waiting for Accounting's approval (status PENDING), if any. */
+  pendingPayment?: { paymentId: string; amountMinor: number } | null;
   existingInvoiceNumber: string | null;
 };
 
@@ -62,9 +66,13 @@ function toOrderToInvoice(row: OrderRow): OrderToInvoice {
   const refunded = confirmed
     .flatMap((p) => p.refunds)
     .reduce((sum, r) => sum + r.amountMinor, 0);
+  const pending = row.payments.find((p) => p.status === "PENDING");
   return {
     customerId: row.customerId,
     paidMinor: confirmed.reduce((sum, p) => sum + p.amountMinor, 0) - refunded,
+    pendingPayment: pending
+      ? { paymentId: pending.id, amountMinor: pending.amountMinor }
+      : null,
     existingInvoiceNumber: row.invoice?.number ?? null,
     order: {
       orderId: row.id,
@@ -101,7 +109,10 @@ export async function loadOrderToInvoice(
   return row ? toOrderToInvoice(row) : null;
 }
 
-/** Orders with a confirmed payment and no invoice yet, oldest first. */
+/**
+ * Orders with a confirmed payment and no invoice yet, newest first, so new orders are
+ * invoiced promptly even when old orders that cannot be invoiced are waiting.
+ */
 export async function findPaidOrderIdsWithoutInvoice(
   limit: number,
 ): Promise<string[]> {
@@ -110,11 +121,51 @@ export async function findPaidOrderIdsWithoutInvoice(
       invoice: { is: null },
       payments: { some: { status: "CONFIRMED" } },
     },
-    orderBy: { placedAt: "asc" },
+    orderBy: { placedAt: "desc" },
     take: limit,
     select: { id: true },
   });
   return rows.map((row) => row.id);
+}
+
+/** Writes the invoice and its lines inside the caller's transaction. */
+export async function writeInvoice(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  invoice: ComputedInvoice,
+): Promise<void> {
+  const created = await tx.invoice.create({
+    data: {
+      orderId,
+      number: invoice.number,
+      currency: invoice.currency,
+      netMinor: invoice.netMinor,
+      taxMinor: invoice.taxMinor,
+      grossMinor: invoice.grossMinor,
+    },
+    select: { id: true },
+  });
+  await tx.invoiceLine.createMany({
+    data: invoice.lines.map((line) => ({
+      invoiceId: created.id,
+      orderId,
+      lineNumber: line.lineNumber,
+      orderLineId: line.orderLineId,
+      description: line.description,
+      quantity: line.quantity,
+      taxRateBasisPoints: line.taxRateBasisPoints,
+      netMinor: line.netMinor,
+      taxMinor: line.taxMinor,
+      grossMinor: line.grossMinor,
+    })),
+  });
+}
+
+export function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
 }
 
 /**
@@ -126,40 +177,10 @@ export async function insertInvoice(
   invoice: ComputedInvoice,
 ): Promise<"created" | "exists"> {
   try {
-    await db.$transaction(async (tx) => {
-      const created = await tx.invoice.create({
-        data: {
-          orderId,
-          number: invoice.number,
-          currency: invoice.currency,
-          netMinor: invoice.netMinor,
-          taxMinor: invoice.taxMinor,
-          grossMinor: invoice.grossMinor,
-        },
-        select: { id: true },
-      });
-      await tx.invoiceLine.createMany({
-        data: invoice.lines.map((line) => ({
-          invoiceId: created.id,
-          orderId,
-          lineNumber: line.lineNumber,
-          orderLineId: line.orderLineId,
-          description: line.description,
-          quantity: line.quantity,
-          taxRateBasisPoints: line.taxRateBasisPoints,
-          netMinor: line.netMinor,
-          taxMinor: line.taxMinor,
-          grossMinor: line.grossMinor,
-        })),
-      });
-    });
+    await db.$transaction((tx) => writeInvoice(tx, orderId, invoice));
     return "created";
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    )
-      return "exists";
+    if (isUniqueViolation(error)) return "exists";
     throw error;
   }
 }
