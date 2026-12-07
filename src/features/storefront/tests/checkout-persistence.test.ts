@@ -256,7 +256,8 @@ describe("submitCheckoutOrder", () => {
     [401, { error: { code: "UNAUTHENTICATED" } }, "sign_in"],
     [503, { error: { code: "SERVICE_UNAVAILABLE" } }, "unavailable"],
     [400, { error: { code: "INVALID_INPUT" } }, "failed"],
-    [500, undefined, "failed"],
+    [409, { error: { code: "ITEMS_UNAVAILABLE" } }, "items_unavailable"],
+    [500, undefined, "unavailable"],
     [201, { data: {} }, "failed"],
   ])(
     "never confirms an order the server did not save (%i)",

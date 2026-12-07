@@ -29,7 +29,6 @@ import DiscountCodeBox from "@/features/storefront/components/DiscountCodeBox";
 import {
   mockDefaultShippingAddress,
   mockDefaultBillingAddress,
-  mockLoggedInCustomer,
   mockSavedPaymentMethods,
 } from "@/features/storefront/data/checkout";
 import {
@@ -61,7 +60,11 @@ import {
   VAT_PERCENT_LABEL,
   formatCurrency,
 } from "@/features/storefront/utils/pricing";
-import { ROUTES, loginWithReturn } from "@/features/storefront/utils/routes";
+import {
+  ROUTES,
+  loginWithReturn,
+  orderUrl,
+} from "@/features/storefront/utils/routes";
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
@@ -1284,6 +1287,8 @@ function orderErrorMessage(error: unknown): string {
   switch (kind) {
     case "unavailable":
       return "Your order was not placed: the order service is unavailable right now. Please try again later.";
+    case "items_unavailable":
+      return "Your order was not placed: some items in your cart are no longer available. Please check your cart; nothing was ordered.";
     case "not_saved":
       return "Your order was not placed: none of the items in your cart are sold in the shop right now. Please review your cart.";
     case "sign_in":
@@ -1764,11 +1769,17 @@ function StepConfirmation({
         >
           Continue shopping
         </Link>
-        {!isGuest && (
-          <Link href={ROUTES.account} className="btn btn-primary">
-            Your account
-          </Link>
-        )}
+        {!isGuest &&
+          (order.paymentStatus === "pending" ? (
+            // Saved in the shop (signed-in checkout): open the order itself
+            <Link href={orderUrl(order.orderId)} className="btn btn-primary">
+              View your order
+            </Link>
+          ) : (
+            <Link href={ROUTES.account} className="btn btn-primary">
+              Your account
+            </Link>
+          ))}
       </div>
 
       {isGuest && (
@@ -1939,7 +1950,8 @@ export default function CheckoutPage() {
 
     const order = await submitCheckoutOrder(
       {
-        customerId: isGuestMode ? null : mockLoggedInCustomer.customerId,
+        // The server takes the customer from the session; never a sample ID
+        customerId: null,
         guestEmail: isGuestMode ? guestEmail.trim() : null,
         shippingAddress,
         billingAddress: billingSameAsShipping
@@ -1960,7 +1972,8 @@ export default function CheckoutPage() {
 
     setConfirmation({
       order,
-      email: isGuestMode ? guestEmail.trim() : mockLoggedInCustomer.email,
+      // The signed-in customer's own email (not the sample customer's)
+      email: isGuestMode ? guestEmail.trim() : (session?.user?.email ?? ""),
       discountCode: isPromotion
         ? summary.discount?.promotion?.name || "Promotion"
         : appliedCode,
@@ -1972,9 +1985,8 @@ export default function CheckoutPage() {
     // Notify Marketing of order placement (records redemption if discount applied; omitted if automatic promotion won, MAR-21)
     recordOrderPlacedEvent({
       orderId: order.orderId,
-      customerId:
-        order.customerId ??
-        (isGuestMode ? null : mockLoggedInCustomer.customerId),
+      // Saved orders carry the real customer ID; preview orders have none
+      customerId: order.customerId ?? null,
       guestEmail: isGuestMode ? guestEmail.trim() : null,
       items: summary.items,
       total: summary.total,

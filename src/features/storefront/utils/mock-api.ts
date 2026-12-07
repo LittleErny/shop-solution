@@ -234,21 +234,25 @@ export async function calculateAccountingVat(
  * Why an order was not placed:
  * - `failed`: rejected (invalid data) or an unexpected answer
  * - `unavailable`: the order service could not be reached
+ * - `items_unavailable`: an item in the cart is no longer sold (409); nothing was saved
  * - `not_saved`: the server saved nothing because no cart item can be ordered
  * - `sign_in`: the order needs a signed-in customer (or the session expired)
  */
-export type OrderErrorKind = "failed" | "unavailable" | "not_saved" | "sign_in";
+export type OrderErrorKind =
+  "failed" | "unavailable" | "items_unavailable" | "not_saved" | "sign_in";
 
 export class OrderError extends Error {
   constructor(public readonly kind: OrderErrorKind) {
     super(
       kind === "unavailable"
         ? "Order service unavailable"
-        : kind === "not_saved"
-          ? "Order was not saved"
-          : kind === "sign_in"
-            ? "Sign in to place this order"
-            : "Order could not be placed",
+        : kind === "items_unavailable"
+          ? "Some cart items are no longer available"
+          : kind === "not_saved"
+            ? "Order was not saved"
+            : kind === "sign_in"
+              ? "Sign in to place this order"
+              : "Order could not be placed",
     );
   }
 }
@@ -447,7 +451,9 @@ export async function submitCheckoutOrder(
   }
 
   if (response.status === 401) throw new OrderError("sign_in");
-  if (response.status === 503) throw new OrderError("unavailable");
+  // A catalog item in the cart is no longer sold: nothing was saved.
+  if (response.status === 409) throw new OrderError("items_unavailable");
+  if (response.status >= 500) throw new OrderError("unavailable");
   if (!response.ok) throw new OrderError("failed");
 
   let payload: {
