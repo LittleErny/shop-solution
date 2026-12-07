@@ -15,28 +15,19 @@
  * globals.css.
  */
 
-import {
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/features/admin-identity";
 import {
   isProtectedAccountRoute,
   loginWithReturn,
-  productUrl,
   ROUTES,
 } from "@/features/storefront/utils/routes";
 import { ORDERS_ICON_PATHS } from "@/features/storefront/utils/account-icons";
 import { useCartSummary } from "@/features/storefront/utils/cart-store";
 import { useWishlistCount } from "@/features/storefront/utils/wishlist-store";
-import { mockProducts } from "@/features/storefront/data/products";
-import { shopSearch } from "@/features/storefront/utils/shop-search";
+import ProductSearchBox from "@/features/storefront/components/ProductSearchBox";
 import type { MainNavItem } from "@/features/storefront/types/navigation";
 
 // ---------------------------------------------------------------------------
@@ -535,55 +526,6 @@ function CartIcon() {
   );
 }
 
-function SearchForm({
-  inputRef,
-}: {
-  inputRef: RefObject<HTMLInputElement | null>;
-}) {
-  const params = useSearchParams();
-  const current = params.get("q") ?? "";
-  const [value, setValue] = useState(current);
-  const suggestions =
-    value.trim().length >= 2 ? shopSearch(mockProducts, value).slice(0, 6) : [];
-
-  return (
-    <div className="site-header__search-wrap">
-      <form
-        action={ROUTES.catalogue}
-        method="get"
-        className="site-header__search"
-      >
-        <Icon d={ICONS.search} className="site-header__search-icon" />
-        <input
-          ref={inputRef}
-          name="q"
-          type="search"
-          value={value}
-          placeholder="Search products…"
-          aria-label="Search products"
-          autoComplete="off"
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <button type="submit" className="site-header__search-submit">
-          Search
-        </button>
-      </form>
-      {suggestions.length > 0 && (
-        <ul className="site-header__suggestions">
-          {suggestions.map((product) => (
-            <li key={product.productId}>
-              <Link href={productUrl(product.productId)}>
-                {product.name}
-                <span>{product.category}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Header
 // ---------------------------------------------------------------------------
@@ -688,7 +630,7 @@ export default function Header({ navItems }: { navItems: MainNavItem[] }) {
       <div id={searchId} className="site-header__panel" hidden={!searchOpen}>
         <div className="max-w-screen-xl mx-auto site-header__panel-inner">
           <Suspense fallback={null}>
-            <SearchForm inputRef={searchInputRef} />
+            <ProductSearchBox inputRef={searchInputRef} />
           </Suspense>
         </div>
       </div>
