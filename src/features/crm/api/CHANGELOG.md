@@ -1,5 +1,11 @@
 # CRM API changelog
 
+## 0.6.0
+
+- The customer timeline now shows purchases alongside support questions and
+  replies. Each order appears once, at the time it was placed, even if CRM
+  never received an order notification.
+
 ## 0.5.0 — shared-app integration review candidate
 
 This ports the separate CRM 0.5.0 draft into the shared repository. It is an
