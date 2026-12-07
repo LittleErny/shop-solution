@@ -27,6 +27,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { isUnoptimizedImage } from "@/features/storefront/utils/image-src";
 import QuantityControl from "@/features/storefront/components/QuantityControl";
 import PurchaseToast, {
   type ToastData,
@@ -250,6 +251,7 @@ export default function ProductPurchasePanel({
                       <span className="pdp-option__swatch" aria-hidden="true">
                         <Image
                           src={swatch}
+                          unoptimized={isUnoptimizedImage(swatch)}
                           alt=""
                           fill
                           sizes="28px"
