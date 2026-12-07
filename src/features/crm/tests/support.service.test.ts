@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   replies: { findMany: vi.fn(), create: vi.fn() },
   notes: { findMany: vi.fn(), create: vi.fn() },
   events: { findMany: vi.fn() },
-  fetch: vi.fn(),
+  listOrders: vi.fn(),
 }));
 vi.mock("@/server/db", () => ({
   db: {
@@ -23,6 +23,9 @@ vi.mock("@/server/db", () => ({
 vi.mock("../server/support.auth", async (original) => ({
   ...(await original<typeof import("../server/support.auth")>()),
   resolveCrmActor: state.resolve,
+}));
+vi.mock("@/features/storefront/server", () => ({
+  listCustomerOrderSummaries: state.listOrders,
 }));
 const service = await import("../server/support.service");
 const headers = new Headers();
@@ -63,8 +66,6 @@ function orders(customerId = "customer-1") {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal("fetch", state.fetch);
-  vi.stubEnv("CRM_STOREFRONT_API_URL", "http://storefront.test");
   state.resolve.mockResolvedValue(
     actor([
       "customers:read",
@@ -94,7 +95,7 @@ beforeEach(() => {
     createdAt: time,
   }));
   state.events.findMany.mockResolvedValue([]);
-  state.fetch.mockImplementation(async () => Response.json(orders()));
+  state.listOrders.mockResolvedValue(orders().data);
 });
 
 describe("CRM support services", () => {
@@ -110,6 +111,7 @@ describe("CRM support services", () => {
       ...question,
       createdAt: time.toISOString(),
     });
+    expect(state.listOrders).toHaveBeenCalledWith("customer-1");
     expect(state.tickets.create).toHaveBeenCalledWith({
       data: { customerId: "customer-1", ...question },
     });
@@ -179,7 +181,7 @@ describe("CRM support services", () => {
     expect(state.tickets.create).not.toHaveBeenCalled();
   });
   it("rejects an upstream order belonging to another customer", async () => {
-    state.fetch.mockResolvedValue(Response.json(orders("other")));
+    state.listOrders.mockResolvedValue(orders("other").data);
     await expect(
       service.createSupportTicket(headers, "customer-1", question),
     ).rejects.toMatchObject({ status: 502 });
@@ -196,30 +198,18 @@ describe("CRM support services", () => {
     expect(state.tickets.create).not.toHaveBeenCalled();
   });
   it("reports owner outages instead of inventing orders", async () => {
-    state.fetch.mockRejectedValue(new Error("offline"));
+    state.listOrders.mockRejectedValue(new Error("offline"));
     await expect(
       service.createSupportTicket(headers, "customer-1", question),
     ).rejects.toMatchObject({ status: 503 });
     expect(state.tickets.create).not.toHaveBeenCalled();
   });
-  it("fails closed with no configured owner origin", async () => {
-    vi.stubEnv("CRM_STOREFRONT_API_URL", "");
-    await expect(
-      service.createSupportTicket(headers, "customer-1", question),
-    ).rejects.toMatchObject({ status: 503 });
-    expect(state.fetch).not.toHaveBeenCalled();
-  });
-  it("rejects duplicate owner IDs and unexpected statuses", async () => {
-    state.fetch.mockResolvedValue(
-      Response.json({ data: [...orders().data, ...orders().data] }),
-    );
+  it("rejects duplicate owner IDs", async () => {
+    state.listOrders.mockResolvedValue([...orders().data, ...orders().data]);
     await expect(
       service.createSupportTicket(headers, "customer-1", question),
     ).rejects.toMatchObject({ status: 502 });
-    state.fetch.mockResolvedValue(new Response(null, { status: 401 }));
-    await expect(
-      service.createSupportTicket(headers, "customer-1", question),
-    ).rejects.toMatchObject({ status: 502 });
+    expect(state.tickets.create).not.toHaveBeenCalled();
   });
   it("forbids reads of another customer's ticket or replies", async () => {
     state.resolve.mockResolvedValue(actor([], "someone-else"));
@@ -281,6 +271,16 @@ describe("CRM support services", () => {
         event: {
           ...envelope,
           id: "sale",
+          time: "2026-11-30T10:05:00.000Z",
+          type: "order.placed",
+          data: { ...orders().data[0], items: [], total: 100 },
+        },
+        receivedAt: time,
+      },
+      {
+        event: {
+          ...envelope,
+          id: "duplicate-sale",
           type: "order.placed",
           data: { ...orders().data[0], items: [], total: 100 },
         },
@@ -307,6 +307,11 @@ describe("CRM support services", () => {
       "ticket.created",
       "ticket.replied",
     ]);
+    expect(history[0]).toMatchObject({
+      source: "/test",
+      eventId: "sale",
+      occurredAt: time.toISOString(),
+    });
     expect(history.every((entry) => entry.customerId === "customer-1")).toBe(
       true,
     );
