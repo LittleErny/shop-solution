@@ -1,6 +1,6 @@
 # Status report: Accounting, "Finish the ERP" week (session 9)
 
-As of 2026-12-06. Team: Mamoun Mourad, Youssef Mohamed, Mohamed Aqel. Merged this week: #65 (invoices from the shared database), #72 (payment approval). Open: branch `feat/accounting/invoice-pdf` (invoice PDF, refunds). Contract [`contract/openapi.yaml`](../contract/openapi.yaml) 2.2.0. Details: [README](../README.md).
+As of 2026-12-07. Team: Mamoun Mourad, Youssef Mohamed, Mohamed Aqel. Merged this week: #65 (invoices from the shared database), #72 (payment approval). Open: branch `feat/accounting/invoice-pdf` (invoice PDF, refunds, and the CRM tables restored in the shared schema). Contract [`contract/openapi.yaml`](../contract/openapi.yaml) 2.2.0. Details: [README](../README.md).
 
 ## Our part of the story
 
@@ -16,29 +16,32 @@ As of 2026-12-06. Team: Mamoun Mourad, Youssef Mohamed, Mohamed Aqel. Merged thi
 
 ## Gaps found this week, with their owner
 
-| Gap                                                                                    | Owner                     | State                                                                                              |
-| -------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| Payments were confirmed by checkout itself; Accounting's approval step was missing     | Accounting                | Fixed in #72; Storefront saves `PENDING` since #63.                                                |
-| VAT on the order differed from the invoice (VAT once on the total)                     | Storefront                | Fixed in #67 (per line, half up).                                                                  |
-| Customers could not download their invoice                                             | Accounting                | Fixed on `feat/accounting/invoice-pdf`.                                                            |
-| A refund before invoicing blocked the invoice; a partly refunded invoice showed "open" | Accounting                | Fixed on `feat/accounting/invoice-pdf` (new status `partially_refunded`).                          |
-| Customers cannot see their orders yet                                                  | Storefront                | Open: #74 and #79 both add `/account/orders`.                                                      |
-| Logistics' service is not reachable from the shared app                                | Logistics                 | Open: shipment requests answer "unavailable" until it is hosted.                                   |
-| No separate billing address; no table for credit notes                                 | Storefront / schema owner | Open: needs a schema change. The PDF uses the delivery address; refunds are listed on the invoice. |
-| Seller commission is not stored                                                        | Marketplace               | Open: no seller payouts on invoices until it is.                                                   |
-| One class-wide reset command and the owner of the shared suite                         | class                     | Open.                                                                                              |
+| Gap                                                                                                                                                 | Owner                       | State                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Payments were confirmed by checkout itself; Accounting's approval step was missing                                                                  | Accounting                  | Fixed in #72; Storefront saves `PENDING` since #63.                                                                                 |
+| VAT on the order differed from the invoice (VAT once on the total)                                                                                  | Storefront                  | Fixed in #67 (per line, half up).                                                                                                   |
+| Customers could not download their invoice                                                                                                          | Accounting                  | Fixed on `feat/accounting/invoice-pdf`.                                                                                             |
+| A refund before invoicing blocked the invoice; a partly refunded invoice showed "open"                                                              | Accounting                  | Fixed on `feat/accounting/invoice-pdf` (new status `partially_refunded`).                                                           |
+| Customers cannot see their orders yet                                                                                                               | Storefront                  | Open: #74 and #79 both add `/account/orders`.                                                                                       |
+| Logistics' service is not reachable from the shared app                                                                                             | Logistics                   | Open: shipment requests answer "unavailable" until it is hosted.                                                                    |
+| No separate billing address; no table for credit notes                                                                                              | Storefront / schema owner   | Open: needs a schema change. The PDF uses the delivery address; refunds are listed on the invoice.                                  |
+| Seller commission: Marketplace stores the rate per seller since #55, but the order line does not carry it, so no commission or payout is calculated | Storefront, then Accounting | Open: Storefront stores the rate on the order line at checkout (schema change); then Accounting calculates the commission per line. |
+| #55 removed the CRM tables from the shared schema, so `main`'s type check failed and the next migration would have dropped them                     | Marketplace / schema owner  | Fixed on `feat/accounting/invoice-pdf`: the four CRM models are back; the schema matches the migrations again.                      |
+| One class-wide reset command and the owner of the shared suite                                                                                      | class                       | Open.                                                                                                                               |
 
-## Tests actually run (2026-12-06)
+## Tests actually run (2026-12-07)
 
-| Command                                                              | Result                                                                                                                      |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test` (Accounting)                                             | 108 passed, 20 skipped (the database tests)                                                                                 |
-| `ACCOUNTING_TEST_DATABASE_URL=<local db> pnpm test accounting`       | 128 passed: payment approval, story steps f, k, l, o, the story in order from a reset, the customer's PDF, refunds          |
-| `pnpm test` (whole repository)                                       | 650 passed, 1 failed: `marketplace/tests/contract.test.ts`, Windows path separators in the Marketplace test, not Accounting |
-| `pnpm typecheck`, `pnpm lint`, `prettier --check`, `pnpm docs:check` | pass                                                                                                                        |
+| Command                                                              | Result                                                                                                             |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm test` (Accounting)                                             | 108 passed, 20 skipped (the database tests)                                                                        |
+| `ACCOUNTING_TEST_DATABASE_URL=<local db> pnpm test accounting`       | 128 passed: payment approval, story steps f, k, l, o, the story in order from a reset, the customer's PDF, refunds |
+| `pnpm test` (whole repository, with the local database)              | 678 passed, 65 skipped, 0 failed                                                                                   |
+| `pnpm typecheck`, `pnpm lint`, `prettier --check`, `pnpm docs:check` | pass                                                                                                               |
 
 ## What we need from other teams
 
 1. Storefront: merge one of the order-page PRs (#74 / #79) and connect the PDF button to `getInvoicePdfForOrder`.
 2. Logistics: host the service where the shared app can reach it.
-3. Class: decide who owns the shared reset command and the shared test suite.
+3. Storefront: store the seller's commission rate on the order line at checkout, so Accounting can calculate commissions.
+4. Marketplace: review the schema fix (CRM tables) on our branch.
+5. Class: decide who owns the shared reset command and the shared test suite.
