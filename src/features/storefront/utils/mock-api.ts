@@ -269,16 +269,29 @@ export async function calculateAccountingVat(
   };
 }
 
+/**
+ * Why an order was not placed:
+ * - `failed`: rejected (invalid data) or an unexpected answer
+ * - `unavailable`: the order service could not be reached
+ * - `items_unavailable`: an item in the cart is no longer sold (409); nothing was saved
+ * - `not_saved`: the server saved nothing because no cart item can be ordered
+ * - `sign_in`: the order needs a signed-in customer (or the session expired)
+ */
+export type OrderErrorKind =
+  "failed" | "unavailable" | "items_unavailable" | "not_saved" | "sign_in";
+
 export class OrderError extends Error {
-  constructor(
-    public readonly kind: "failed" | "unavailable" | "items_unavailable",
-  ) {
+  constructor(public readonly kind: OrderErrorKind) {
     super(
       kind === "unavailable"
         ? "Order service unavailable"
         : kind === "items_unavailable"
           ? "Some cart items are no longer available"
-          : "Order could not be placed",
+          : kind === "not_saved"
+            ? "Order was not saved"
+            : kind === "sign_in"
+              ? "Sign in to place this order"
+              : "Order could not be placed",
     );
   }
 }
@@ -418,13 +431,23 @@ export async function placeOrder(
   };
 }
 
+/**
+ * Places the order. A signed-in customer's order is saved through the
+ * Storefront order API (`POST /api/v1/storefront/orders`), which reads the
+ * Marketplace items and prices again and stores the order for the session's
+ * customer. Only a saved order resolves; anything else rejects with an
+ * `OrderError`, so the page never shows a confirmation for an order that does
+ * not exist.
+ *
+ * Guests: the order API saves orders for signed-in customers only
+ * (`Order.customerId` is required), so a guest is asked to sign in
+ * (`sign_in`) and nothing is simulated.
+ */
 export async function submitCheckoutOrder(
   checkoutData: CheckoutData,
   isAuthenticated: boolean,
 ): Promise<ConfirmedOrder> {
-  if (!isAuthenticated) {
-    return placeOrder(checkoutData);
-  }
+  if (!isAuthenticated) throw new OrderError("sign_in");
 
   const shippingMethodCode: "STANDARD" | "EXPRESS" =
     checkoutData.shippingMethodCode === "EXPRESS" ||
@@ -432,53 +455,47 @@ export async function submitCheckoutOrder(
       ? "EXPRESS"
       : "STANDARD";
 
-  const response = await fetch("/api/v1/storefront/orders", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      shippingAddress: {
-        recipientName: checkoutData.shippingAddress.fullName,
-        street:
-          `${checkoutData.shippingAddress.street} ${checkoutData.shippingAddress.houseNumber}`.trim(),
-        postalCode: checkoutData.shippingAddress.postcode,
-        city: checkoutData.shippingAddress.city,
-        country: getCountryIsoCode(checkoutData.shippingAddress.country),
-      },
-      shippingMethodCode,
-      paymentMethod: checkoutData.paymentMethod,
-      ...(checkoutData.discountCode
-        ? { discountCode: checkoutData.discountCode }
-        : {}),
-      discountMinor: Math.max(0, Math.round(checkoutData.discountAmount * 100)),
-      items: checkoutData.cartItems.map((item) => ({
-        productId: item.productId,
-        ...(item.offerItemId ? { offerItemId: item.offerItemId } : {}),
-        quantity: item.quantity,
-      })),
-    }),
-  });
-
-  if (response.status === 503) {
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/storefront/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        shippingAddress: {
+          recipientName: checkoutData.shippingAddress.fullName,
+          street:
+            `${checkoutData.shippingAddress.street} ${checkoutData.shippingAddress.houseNumber}`.trim(),
+          postalCode: checkoutData.shippingAddress.postcode,
+          city: checkoutData.shippingAddress.city,
+          country: getCountryIsoCode(checkoutData.shippingAddress.country),
+        },
+        shippingMethodCode,
+        paymentMethod: checkoutData.paymentMethod,
+        ...(checkoutData.discountCode
+          ? { discountCode: checkoutData.discountCode }
+          : {}),
+        discountMinor: Math.max(
+          0,
+          Math.round(checkoutData.discountAmount * 100),
+        ),
+        items: checkoutData.cartItems.map((item) => ({
+          productId: item.productId,
+          ...(item.offerItemId ? { offerItemId: item.offerItemId } : {}),
+          quantity: item.quantity,
+        })),
+      }),
+    });
+  } catch {
     throw new OrderError("unavailable");
   }
 
-  if (response.status === 400) {
-    throw new OrderError("failed");
-  }
+  if (response.status === 401) throw new OrderError("sign_in");
+  // A catalog item in the cart is no longer sold: nothing was saved.
+  if (response.status === 409) throw new OrderError("items_unavailable");
+  if (response.status >= 500) throw new OrderError("unavailable");
+  if (!response.ok) throw new OrderError("failed");
 
-  // A catalog item in the cart is no longer sold: nothing was saved. Do not
-  // fall back to the preview, which would confirm an order that does not exist.
-  if (response.status === 409) {
-    throw new OrderError("items_unavailable");
-  }
-
-  // Any other refusal (e.g. 401 when the session expired): show it instead of
-  // the preview, which would confirm an order that was never saved.
-  if (!response.ok) {
-    throw new OrderError(response.status >= 500 ? "unavailable" : "failed");
-  }
-
-  const payload = (await response.json()) as {
+  let payload: {
     data?:
       | {
           persisted: true;
@@ -490,21 +507,32 @@ export async function submitCheckoutOrder(
         }
       | { persisted: false; reason: string };
   };
-
-  if (payload.data?.persisted) {
-    return {
-      ...checkoutData,
-      customerId: payload.data.customerId,
-      orderId: payload.data.orderId,
-      paymentReference: payload.data.paymentReference,
-      shippingMethodCode,
-      totalAmount: payload.data.grandTotalMinor / 100,
-      status: "confirmed",
-      paymentStatus: "pending",
-      createdAt: payload.data.placedAt,
-    };
+  try {
+    payload = await response.json();
+  } catch {
+    throw new OrderError("failed");
   }
 
-  // Only mock products in the cart (no catalog items): the in-browser preview.
-  return placeOrder(checkoutData);
+  const saved = payload.data;
+  if (!saved) throw new OrderError("failed");
+  if (saved.persisted === false) throw new OrderError("not_saved");
+  if (
+    saved.persisted !== true ||
+    typeof saved.orderId !== "string" ||
+    !saved.orderId
+  ) {
+    throw new OrderError("failed");
+  }
+
+  return {
+    ...checkoutData,
+    customerId: saved.customerId,
+    orderId: saved.orderId,
+    paymentReference: saved.paymentReference,
+    shippingMethodCode,
+    totalAmount: saved.grandTotalMinor / 100,
+    status: "confirmed",
+    paymentStatus: "pending",
+    createdAt: saved.placedAt,
+  };
 }
