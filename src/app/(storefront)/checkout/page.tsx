@@ -64,6 +64,7 @@ import {
   ROUTES,
   loginWithReturn,
   orderUrl,
+  supportWithAttempt,
 } from "@/features/storefront/utils/routes";
 import {
   COUNTRIES,
@@ -1329,6 +1330,7 @@ function StepReview({
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [failedAttemptId, setFailedAttemptId] = useState<string | null>(null);
   // Items that cannot be ordered as they are (sold out, fewer left, gone)
   const blockedItems = summary.items.filter((item) => cartItemProblem(item));
   // The order API saves orders for signed-in customers only
@@ -1360,10 +1362,19 @@ function StepReview({
 
     setIsSubmitting(true);
     setOrderError(null);
+    setFailedAttemptId(null);
     try {
       await onPlaceOrder(); // on success the page moves on to the confirmation step
     } catch (error) {
       // Stay on this step; address, shipping and cart data are untouched (ui-spec §5)
+      const attemptId =
+        error instanceof OrderError && error.attemptId
+          ? error.attemptId
+          : typeof crypto !== "undefined" &&
+              typeof crypto.randomUUID === "function"
+            ? `attempt-${crypto.randomUUID().slice(0, 8)}`
+            : `attempt-${Date.now().toString(36)}`;
+      setFailedAttemptId(attemptId);
       setOrderError(orderErrorMessage(error));
       setIsSubmitting(false);
     }
@@ -1552,16 +1563,28 @@ function StepReview({
                 </div>
               )}
               {orderError && (
-                <p
-                  className="p-4 text-sm font-medium"
+                <div
+                  className="p-4 text-sm font-medium flex flex-col gap-2"
                   style={{
                     background: "var(--color-error-subtle)",
                     color: "var(--color-error)",
                     borderRadius: "var(--radius)",
                   }}
                 >
-                  ⚠ {orderError}
-                </p>
+                  <p>⚠ {orderError}</p>
+                  {failedAttemptId && (
+                    <p className="text-xs font-normal">
+                      Need help?{" "}
+                      <Link
+                        href={supportWithAttempt(failedAttemptId)}
+                        className="underline font-medium"
+                      >
+                        Contact support
+                      </Link>{" "}
+                      (ref: {failedAttemptId})
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 

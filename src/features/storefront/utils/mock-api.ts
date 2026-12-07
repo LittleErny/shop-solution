@@ -281,7 +281,10 @@ export type OrderErrorKind =
   "failed" | "unavailable" | "items_unavailable" | "not_saved" | "sign_in";
 
 export class OrderError extends Error {
-  constructor(public readonly kind: OrderErrorKind) {
+  constructor(
+    public readonly kind: OrderErrorKind,
+    public readonly attemptId?: string,
+  ) {
     super(
       kind === "unavailable"
         ? "Order service unavailable"
@@ -489,11 +492,19 @@ export async function submitCheckoutOrder(
     throw new OrderError("unavailable");
   }
 
-  if (response.status === 401) throw new OrderError("sign_in");
-  // A catalog item in the cart is no longer sold: nothing was saved.
-  if (response.status === 409) throw new OrderError("items_unavailable");
-  if (response.status >= 500) throw new OrderError("unavailable");
-  if (!response.ok) throw new OrderError("failed");
+  if (!response.ok) {
+    const errorPayload = (await response.json().catch(() => null)) as {
+      error?: { attemptId?: string };
+    } | null;
+    const attemptId = errorPayload?.error?.attemptId;
+
+    if (response.status === 401) throw new OrderError("sign_in", attemptId);
+    // A catalog item in the cart is no longer sold: nothing was saved.
+    if (response.status === 409)
+      throw new OrderError("items_unavailable", attemptId);
+    if (response.status >= 500) throw new OrderError("unavailable", attemptId);
+    throw new OrderError("failed", attemptId);
+  }
 
   let payload: {
     data?:
