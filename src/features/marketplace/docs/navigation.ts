@@ -102,6 +102,11 @@ export const docPages: DocPage[] = [
   { slug: "statuses", title: "Statuses and visibility", group: "Concepts" },
   { slug: "money", title: "Money, IDs and dates", group: "Concepts" },
   { slug: "in-app", title: "Use it inside the app", group: "Integration" },
+  {
+    slug: "use-with-ai",
+    title: "Use with your AI agent",
+    group: "Integration",
+  },
   { slug: "teams", title: "Team responsibilities", group: "Integration" },
   { slug: "errors", title: "Errors", group: "Reference" },
   { slug: "openapi", title: "OpenAPI", group: "Reference" },

@@ -67,6 +67,33 @@ describe("Marketplace docs", () => {
       expect(slugs).toContain(slug);
   });
 
+  it("lists only public reads as usable by an agent without sign-in", () => {
+    const source = readFileSync(CONTENT, "utf8");
+    const page = source
+      .split('case "use-with-ai":')[1]
+      .split('case "teams":')[0];
+    const reads = [...page.matchAll(/\["([A-Z]+)", "(\/[^"]*)"\]/g)];
+    expect(reads.length).toBeGreaterThan(0);
+    for (const [, method, path] of reads) {
+      expect(method).toBe("GET");
+      const operations: Record<string, Record<string, unknown>> = JSON.parse(
+        JSON.stringify(contract.paths),
+      );
+      const operation = operations[path].get as {
+        security?: object[];
+      };
+      const security =
+        operation.security ??
+        (contract as { security?: object[] }).security ??
+        [];
+      expect(
+        security.length === 0 ||
+          security.some((option) => Object.keys(option).length === 0),
+        path,
+      ).toBe(true);
+    }
+  });
+
   it("lists every error code of the contract", () => {
     const source = readFileSync(CONTENT, "utf8");
     const codes = JSON.stringify(contract.paths).match(/`[A-Z]+_[A-Z_]+`/g);

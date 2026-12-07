@@ -114,6 +114,10 @@ const teams: {
     links: [
       { label: "API docs", href: "/docs/marketplace" },
       { label: "Quick start", href: "/docs/marketplace/quick-start" },
+      {
+        label: "Use with your AI agent",
+        href: "/docs/marketplace/use-with-ai",
+      },
       { label: "OpenAPI contract", href: "/docs/marketplace/openapi.yaml" },
       { label: "Seller dashboard", href: "/seller" },
     ],

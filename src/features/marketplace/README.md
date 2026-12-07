@@ -6,9 +6,9 @@ Owned by the Marketplace team: seller onboarding, seller listings with moderatio
 
 Implemented on the [canonical shop schema](../../../prisma/schema.prisma). There is no Marketplace-specific table or migration. This feature reads and writes the shared `Seller`, `Product`, `Offer`, `OfferItem` and `InventoryBalance` models described in the [shared shop data model](../../../docs/commerce/README.md).
 
-- **API:** `/api/v1/marketplace/*`, contract 3.1.0 ([OpenAPI](api/openapi.yaml)).
-- **Developer docs:** `/docs/marketplace` on the running site, with a quick start, API pages with examples, and team integration. Sources: [`docs/navigation.ts`](docs/navigation.ts) and [`components/docs/`](components/docs/).
-- **UI:** seller dashboard at `/seller`. It covers sign-in (interim), shop setup, listing products with variations and images, sales, and shop details.
+- **API:** `/api/v1/marketplace/*`, contract 3.1.0 with changelog ([OpenAPI](api/openapi.yaml)).
+- **Developer docs:** `/docs/marketplace` on the running site, with a quick start, API pages with examples, a guide for AI agents, and team integration. Marketplace has no MCP server; agents use the HTTP API. Sources: [`docs/navigation.ts`](docs/navigation.ts) and [`components/docs/`](components/docs/).
+- **UI:** seller dashboard at `/seller`. It covers shop setup, listing products with variations and images, sales, and shop details.
 - **Moderation:** API only. Admin & Identity builds the moderation pages (agreed in session 6).
 
 **Commission rate:** each `Seller` has `commissionBasisPoints` (integer 0 to 10000, `1200` = 12 %, default `1000`), returned in `SellerAccount`. Marketplace only stores it. Checkout reads it when an order is placed and sends it with the order line, and Accounting calculates the commission: amount paid for the line (after discount, including VAT) x rate / 10000, rounded half up. Sellers cannot change their own rate. Payouts have no code yet (see [Open decisions](#open-decisions)).
@@ -58,7 +58,7 @@ The local upload endpoint still serves existing API clients, product edits and v
 
 ## Public contract
 
-- **OpenAPI:** [api/openapi.yaml](api/openapi.yaml), also served at `/api/v1/marketplace/openapi.yaml` and `/api/v1/marketplace/openapi.json`. It is generated from the Zod schemas the routes validate with ([api/openapi.ts](api/openapi.ts)). After changing a schema or route, run `node --import tsx scripts/export-marketplace-contract.ts` and commit the YAML. `tests/contract.test.ts` fails when the YAML is stale or a route and the document disagree.
+- **OpenAPI:** [api/openapi.yaml](api/openapi.yaml), also served at `/api/v1/marketplace/openapi.yaml` and `/api/v1/marketplace/openapi.json`. `/docs/marketplace/openapi.yaml` and `.json` serve the same contract with the complete server address, ready for Postman. It is generated from the Zod schemas the routes validate with ([api/openapi.ts](api/openapi.ts)). After changing a schema or route, run `node --import tsx scripts/export-marketplace-contract.ts` and commit the YAML. `tests/contract.test.ts` fails when the YAML is stale or a route and the document disagree.
 - **In-app callers** (Storefront, Search & Recommendations, Analytics) import the same operations from `@/features/marketplace/server`. Server code doesn't fetch these routes over HTTP. Search loads its catalog with `listDiscoveryOffers("public" | "moderation")`. That read is not an HTTP route. `public` is the public-offer rule. `moderation` is active, pending, rejected, and blocked offers that still have an active item.
 
 Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is integer minor units, VAT included (`1999` = EUR 19.99), EUR only for now. Timestamps are ISO 8601 UTC. Success bodies are `{ data }`; failures are `{ error: { code, message, fieldErrors? } }`. Statuses are lowercase on the wire.
@@ -122,7 +122,7 @@ Conventions: IDs are the canonical `cuid` IDs, without prefixes. Money is intege
 - **Products** can be filtered by status and searched by name, category or variant. "Available" is stock minus what open checkouts hold. Blocked products show the moderator's reason.
 - **Sales** totals leave out cancelled orders and show how much is not paid yet. Products still load when sales cannot, and each has its own "Try again".
 - **Adding and editing** takes the whole screen. The save bar stays visible. A problem with a basic field, image, price, stock or measurement is shown beside that field, which gets keyboard focus. Problems with variants or product details are explained in the save bar.
-- **Signing in** uses the card on `/seller`, not the shared `/login` page. `/login` loads Storefront's global CSS (`src/app/(storefront)/storefront.css`). It stays active when the login form returns without a full page load, and it breaks the dashboard layout until a refresh. Switch to `/login` once Storefront limits that CSS to its own pages. Signing out uses Admin & Identity's `SignOutButton`.
+- **Signing in** uses the shared `/login` and `/signup` pages. Visitors see an introduction on `/seller` with links that carry `?next=/seller`. Both forms return with a full page load, so Storefront's global CSS (`src/app/(storefront)/storefront.css`) does not stay active on the dashboard. Any signed-in user can set up a shop; access to an existing shop comes from `SellerMember`. Signing out uses Admin & Identity's `SignOutButton`.
 
 ## Data and integrations
 
@@ -172,7 +172,7 @@ Each is in one place, so it can be swapped without touching callers.
 3. **Categories.** No team manages categories yet. Listing needs at least one; `pnpm marketplace:seed` adds some to a local database only.
 4. **Stock authority.** Inventory ownership is unassigned. Marketplace writes only `onHand` for its sellers' items and never `held`.
 5. **Variant order.** `ProductVariant` and `OfferItem` have no position column, so items are returned in creation order. A seller's reordering of variations is not kept.
-6. **Image storage** and cleanup of uploads that were never attached.
+6. **Image cleanup.** Uploads that were never attached are not removed.
 7. **Category templates.** `Category` has no column for the options or details a category expects, so the presets live in Marketplace code and are not enforced. If the class wants required attributes per category, for example "Clothing must have Size", that needs a shared template agreed with the catalog owners.
 
 ## Verification
@@ -181,8 +181,31 @@ Each is in one place, so it can be swapped without touching callers.
 pnpm docs:check
 pnpm lint
 pnpm typecheck
-pnpm test        # src/features/marketplace/tests: rules, schemas, access, dashboard logic, options, sample data, docs, contract
+pnpm test        # src/features/marketplace/tests: rules, schemas, access, dashboard logic, options, sample data, docs, contract, story
 pnpm build
 ```
 
-The unit tests cover the rules without a database. Service behavior against PostgreSQL was checked on a disposable database with the committed migrations. Those steps are listed in the PR and are not automated in CI.
+### Level 1 tests
+
+Without a database (the database test is skipped):
+
+```sh
+pnpm test src/features/marketplace
+```
+
+With the database story test, using a new local database. Start PostgreSQL first with `docker compose up -d db`. The commands are for a Bash or Zsh shell:
+
+```sh
+docker compose exec db createdb -U shop marketplace_story_test
+export MARKETPLACE_TEST_DATABASE_URL="postgresql://shop:shop@localhost:5432/marketplace_story_test"
+DATABASE_URL="$MARKETPLACE_TEST_DATABASE_URL" pnpm db:deploy
+pnpm test src/features/marketplace
+docker compose exec db dropdb -U shop marketplace_story_test
+unset MARKETPLACE_TEST_DATABASE_URL
+```
+
+- `tests/story.test.ts` checks the story rules: listing, approval, pack prices and held stock.
+- `tests/story.db.test.ts` runs the story through the real API handlers, Better Auth, PostgreSQL and a temporary image folder. It checks each Marketplace response against the contract. It creates the order and the held stock itself because checkout does not do this yet.
+- The database test adds data, so it only accepts a local database whose name ends in `_test`. CI does not run it.
+
+The [status report](docs/status-report.md) lists which story steps work, which do not, and why.
