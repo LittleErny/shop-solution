@@ -3,10 +3,7 @@
 import { z } from "zod";
 import { getProduct, MarketplaceError } from "@/features/marketplace/server";
 import type { CartLineSnapshot } from "../../types/product";
-import {
-  cartSnapshotFor,
-  toStorefrontProduct,
-} from "../../utils/marketplace-product";
+import { cartSnapshot, toStorefrontProduct } from "../../utils/catalog-product";
 
 const cartCatalogRefsSchema = z
   .array(
@@ -66,11 +63,21 @@ export async function getCartCatalogItems(
         const product = offer
           ? toStorefrontProduct({ ...catalog, offers: [offer] })
           : null;
-        const item = product?.offerItems?.find(
+        const item = product?.catalog?.items.find(
           (candidate) => candidate.offerItemId === ref.offerItemId,
         );
+        const label = offer?.items.find(
+          (candidate) => candidate.offerItemId === ref.offerItemId,
+        )?.label;
         result[ref.offerItemId] =
-          product && item ? cartSnapshotFor(product, item) : NOT_OFFERED;
+          product && item
+            ? {
+                ...cartSnapshot(product, item),
+                variantLabel: offer?.hasVariations ? (label ?? null) : null,
+                available: item.available,
+                offered: true,
+              }
+            : NOT_OFFERED;
       }
     }),
   );

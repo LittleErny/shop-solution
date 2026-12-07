@@ -26,6 +26,7 @@ const offerItem = (offerItemId: string, priceMinor: number, available = 5) => ({
   priceMinor,
   available,
   images: [],
+  inheritsImages: true,
 });
 
 const catalog = {
@@ -36,6 +37,9 @@ const catalog = {
   attributes: {},
   offers: [
     {
+      offerId: "offer-cheap",
+      sellerId: "seller-cheap",
+      currency: "EUR",
       sellerDisplayName: "Cheap Shop",
       hasVariations: false,
       variationOptions: [],
@@ -44,6 +48,9 @@ const catalog = {
       items: [offerItem("item-cheap", 8000)],
     },
     {
+      offerId: "offer-campus",
+      sellerId: "seller-campus",
+      currency: "EUR",
       sellerDisplayName: "Campus Goods",
       hasVariations: false,
       variationOptions: [],

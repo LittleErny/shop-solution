@@ -3,9 +3,11 @@
  *
  * Route: /products/[productId]
  *
- * Data source: the built-in demo catalogue (src/data/products), otherwise
- * Marketplace's public `getProduct`, mapped with every sellable item so the
- * cart gets the real `offerItemId` of the chosen variant.
+ * Data sources: the mock catalogue in src/data/products, then the Marketplace
+ * catalog (`getProduct` from @/features/marketplace/server, contract 3.0.0) via
+ * `getCatalogProduct`. For a catalog product the variation choices pick one
+ * Marketplace offer item (price, stock, offerItemId); see utils/catalog-product.
+ * Rendered on every request so catalog prices and stock are current.
  * The interactive parts (image gallery + viewer, variations, quantity,
  * add to cart, wishlist, sticky bar, share menu) are client components;
  * everything else renders on the server. ProductSelectionProvider shares the
@@ -35,35 +37,26 @@ import ProductDeliveryInfo from "@/features/storefront/components/ProductDeliver
 import ProductInfoSections from "@/features/storefront/components/ProductInfoSections";
 import { ProductSelectionProvider } from "@/features/storefront/components/ProductSelectionContext";
 import ShareButton from "@/features/storefront/components/ShareButton";
-import { getProduct as getCatalogProduct } from "@/features/marketplace/server";
+import { getCatalogProduct } from "@/features/storefront/server";
 import {
   mockProducts,
   getProductById,
 } from "@/features/storefront/data/products";
 import type { Product } from "@/features/storefront/types/product";
-import { toStorefrontProduct } from "@/features/storefront/utils/marketplace-product";
 import { formatCurrency } from "@/features/storefront/utils/pricing";
+import { hasPriceRange } from "@/features/storefront/utils/catalog-product";
 import { ROUTES, categoryUrl } from "@/features/storefront/utils/routes";
+
+// Catalog prices and stock change; without this the page would be cached
+// indefinitely after its first render (Next.js 16, no Cache Components).
+export const revalidate = 0;
 
 export function generateStaticParams() {
   return mockProducts.map((product) => ({ productId: product.productId }));
 }
 
-/**
- * Marketplace prices and stock change, so a cached page is rebuilt at most a
- * minute after it was generated. The cart and checkout read both again
- * before an order is placed, and the order API prices the order itself.
- */
-export const revalidate = 60;
-
 async function loadProduct(productId: string): Promise<Product | null> {
-  const mock = getProductById(productId);
-  if (mock) return mock;
-  try {
-    return toStorefrontProduct(await getCatalogProduct(productId));
-  } catch {
-    return null;
-  }
+  return getProductById(productId) ?? (await getCatalogProduct(productId));
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +165,9 @@ export default async function ProductDetailPage(props: {
                     style={{ color: "var(--color-primary)" }}
                   >
                     <span className="sr-only">Unit price: </span>
+                    {hasPriceRange(product) && (
+                      <span className="text-base font-semibold">From </span>
+                    )}
                     {formatCurrency(product.price)}
                   </span>
                   {product.originalPrice && discountPercent !== null && (

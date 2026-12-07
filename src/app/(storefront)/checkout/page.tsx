@@ -24,6 +24,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { isUnoptimizedImage } from "@/features/storefront/utils/image-src";
 import DiscountCodeBox from "@/features/storefront/components/DiscountCodeBox";
 import {
   mockDefaultShippingAddress,
@@ -767,10 +768,7 @@ function OrderItems({ items }: { items: CheckoutCartItem[] }) {
                 fill
                 sizes="56px"
                 className="object-cover"
-                unoptimized={
-                  item.thumbnailUrl.startsWith("/api/") ||
-                  /^https?:\/\//i.test(item.thumbnailUrl)
-                }
+                unoptimized={isUnoptimizedImage(item.thumbnailUrl)}
               />
             )}
           </div>
