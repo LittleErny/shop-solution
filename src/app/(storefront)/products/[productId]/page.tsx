@@ -3,8 +3,9 @@
  *
  * Route: /products/[productId]
  *
- * Data source: mock catalogue in src/data/products
- * (stand-in for Marketplace → GET /products/{productId}).
+ * Data source: the built-in demo catalogue (src/data/products), otherwise
+ * Marketplace's public `getProduct`, mapped with every sellable item so the
+ * cart gets the real `offerItemId` of the chosen variant.
  * The interactive parts (image gallery + viewer, variations, quantity,
  * add to cart, wishlist, sticky bar, share menu) are client components;
  * everything else renders on the server. ProductSelectionProvider shares the
@@ -40,6 +41,7 @@ import {
   getProductById,
 } from "@/features/storefront/data/products";
 import type { Product } from "@/features/storefront/types/product";
+import { toStorefrontProduct } from "@/features/storefront/utils/marketplace-product";
 import { formatCurrency } from "@/features/storefront/utils/pricing";
 import { ROUTES, categoryUrl } from "@/features/storefront/utils/routes";
 
@@ -47,27 +49,18 @@ export function generateStaticParams() {
   return mockProducts.map((product) => ({ productId: product.productId }));
 }
 
+/**
+ * Marketplace prices and stock change, so a cached page is rebuilt at most a
+ * minute after it was generated. The cart and checkout read both again
+ * before an order is placed, and the order API prices the order itself.
+ */
+export const revalidate = 60;
+
 async function loadProduct(productId: string): Promise<Product | null> {
   const mock = getProductById(productId);
   if (mock) return mock;
   try {
-    const catalog = await getCatalogProduct(productId);
-    const offer = catalog.offers[0];
-    if (!offer) return null;
-    return {
-      productId: catalog.productId,
-      name: catalog.name,
-      sellerName: offer.sellerDisplayName,
-      category: catalog.categorySlug,
-      price: offer.priceMinor / 100,
-      images: offer.images.map((image) => image.imageUrl),
-      summary: catalog.description,
-      description: catalog.description,
-      details: Object.entries(catalog.attributes).map(
-        ([name, value]) => `${name}: ${value}`,
-      ),
-      inStock: offer.availability === "in_stock",
-    };
+    return toStorefrontProduct(await getCatalogProduct(productId));
   } catch {
     return null;
   }

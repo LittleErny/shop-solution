@@ -4,22 +4,20 @@
  * Route: /products            all products
  *        /products?category=  one category
  *
- * Data source: mock catalogue in src/data/products
- * (stand-in for Marketplace → GET /products).
+ * Data source: Marketplace's public catalog, through Search & Recommendations
+ * (`searchCatalog`; an empty query browses every public offer) and
+ * Marketplace's categories. Only listings customers can actually order are
+ * shown; the built-in demo products are not sold. `?category=` accepts a
+ * category slug or name.
  * `?simulate=empty` and `?simulate=error` show the Empty / Error states (ui-spec §5).
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import ProductCard from "@/features/storefront/components/ProductCard";
-import {
-  mockProducts,
-  productCategories,
-  getProductsByCategory,
-} from "@/features/storefront/data/products";
+import { listCategories } from "@/features/marketplace/server";
 import { searchCatalog } from "@/features/storefront/server/services/catalog-search";
 import { ROUTES, categoryUrl } from "@/features/storefront/utils/routes";
-import { shopSearch } from "@/features/storefront/utils/shop-search";
 
 export const metadata: Metadata = {
   title: "Products | ERP Storefront",
@@ -51,31 +49,24 @@ export default async function ProductsPage(props: {
 }) {
   const { category, simulate, q } = await props.searchParams;
   const query = typeof q === "string" ? q.trim() : "";
+  const categories = await listCategories().catch(() => []);
+  const requested =
+    query.length === 0 && typeof category === "string"
+      ? category.trim().toLowerCase()
+      : "";
   const activeCategory =
-    query.length === 0 &&
-    typeof category === "string" &&
-    productCategories.includes(category)
-      ? category
-      : null;
+    categories.find(
+      (c) => c.slug === requested || c.name.toLowerCase() === requested,
+    ) ?? null;
 
-  const catalog = query.length > 0 ? await searchCatalog(query) : null;
-  const shopMatches = query.length > 0 ? shopSearch(mockProducts, query) : null;
-  const catalogItems =
-    catalog?.status === "ok" && catalog.items.length > 0 ? catalog.items : null;
-  const hasError =
-    simulate === "error" ||
-    (catalog?.status === "error" && (shopMatches?.length ?? 0) === 0);
-  const products = hasError
-    ? []
-    : catalogItems
-      ? catalogItems
-      : shopMatches
-        ? shopMatches
-        : simulate === "empty"
-          ? []
-          : activeCategory
-            ? getProductsByCategory(activeCategory)
-            : mockProducts;
+  // A category Marketplace doesn't have shows nothing rather than everything.
+  const unknownCategory = requested.length > 0 && activeCategory === null;
+  const catalog =
+    simulate === "error" || simulate === "empty" || unknownCategory
+      ? null
+      : await searchCatalog(query, { category: activeCategory?.slug });
+  const hasError = simulate === "error" || catalog?.status === "error";
+  const products = catalog?.status === "ok" ? catalog.items : [];
 
   return (
     <div className="max-w-screen-xl mx-auto px-4 py-8 flex flex-col gap-6">
@@ -111,12 +102,12 @@ export default async function ProductsPage(props: {
               isActive={activeCategory === null}
             />
           </li>
-          {productCategories.map((name) => (
-            <li key={name}>
+          {categories.map((c) => (
+            <li key={c.slug}>
               <FilterLink
-                href={categoryUrl(name)}
-                label={name}
-                isActive={activeCategory === name}
+                href={categoryUrl(c.slug)}
+                label={c.name}
+                isActive={activeCategory?.slug === c.slug}
               />
             </li>
           ))}
@@ -134,7 +125,8 @@ export default async function ProductsPage(props: {
         >
           {query.length > 0
             ? `Results for “${query}”`
-            : (activeCategory ?? "All products")}
+            : (activeCategory?.name ??
+              (unknownCategory ? category : "All products"))}
           {!hasError && (
             <span
               className="font-normal"
@@ -161,14 +153,14 @@ export default async function ProductsPage(props: {
           >
             {query.length > 0
               ? `No products matched “${query}”.`
-              : "No products available at the moment."}
+              : requested.length > 0
+                ? "No products in this category yet."
+                : "No products available at the moment."}
           </p>
         ) : (
           <ul className="product-grid">
             {products.map((product) => (
-              <li
-                key={"offerId" in product ? product.offerId : product.productId}
-              >
+              <li key={product.offerId}>
                 <ProductCard product={product} />
               </li>
             ))}

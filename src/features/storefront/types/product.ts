@@ -39,6 +39,47 @@ export interface Product {
    */
   variations?: ProductVariation[];
   inStock: boolean;
+  /**
+   * Sellable Marketplace items (`OfferItem`) of the listing shown, one per
+   * variant. Set only for Marketplace products; the chosen variations pick
+   * the item that goes into the cart.
+   */
+  offerItems?: ProductOfferItem[];
+}
+
+/** One sellable Marketplace item of a product listing. */
+export interface ProductOfferItem {
+  offerItemId: string;
+  /** The variant's options, e.g. `{ Size: "M" }`; empty for a single item */
+  options: Record<string, string>;
+  /** Variant label, e.g. "Midnight blue" */
+  label: string;
+  /** Unit price in EUR, VAT included */
+  price: number;
+  /** Units customers can still buy */
+  available: number;
+  /** The item's own photo, or the listing's first photo */
+  image: string | null;
+}
+
+/**
+ * What a cart line shows for a Marketplace product, copied when it was added
+ * and refreshed from Marketplace on the cart and checkout pages. Display only:
+ * the order API reads prices from Marketplace again when the order is placed.
+ */
+export interface CartLineSnapshot {
+  name: string;
+  sellerName: string;
+  category: string;
+  /** Unit price in EUR, VAT included */
+  price: number;
+  image: string | null;
+  /** Variant label, shown when the line has no variation text */
+  variantLabel: string | null;
+  /** Units customers can still buy; 0 when sold out */
+  available: number;
+  /** False when the listing or item is no longer offered */
+  offered: boolean;
 }
 
 /** One stored cart row: a product × variation with a quantity. */
@@ -50,4 +91,6 @@ export interface CartLine {
   /** e.g. "Size: M"; null when the product has no variation */
   variation: string | null;
   quantity: number;
+  /** Display data for Marketplace products (not in the built-in catalogue) */
+  snapshot?: CartLineSnapshot;
 }

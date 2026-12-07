@@ -5,19 +5,24 @@
  *
  * The cart lives in localStorage so it survives page navigation and reloads,
  * and is shared by the header badge, product page, cart and checkout.
- * Only product ids, variations and quantities are stored; names and prices
- * are always read from the product catalogue.
- * Replace the read/write functions with the Cart API once it is connected;
- * keep the hook and action names.
+ * Built-in demo products store only ids, variations and quantities; their
+ * names and prices are read from the product catalogue. Marketplace products
+ * also store their `offerItemId` and a display snapshot (name, price, stock),
+ * which the cart and checkout pages refresh from Marketplace
+ * (`useCartCatalogRefresh`). The order API prices the order itself.
  */
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getProductById } from "@/features/storefront/data/products";
+import { getCartCatalogItems } from "@/features/storefront/server/actions/get-cart-catalog-items";
 import {
   CheckoutCartItem,
   VariantPair,
 } from "@/features/storefront/types/checkout";
-import { CartLine } from "@/features/storefront/types/product";
+import type {
+  CartLine,
+  CartLineSnapshot,
+} from "@/features/storefront/types/product";
 import {
   DiscountResult,
   evaluateDiscountCode,
@@ -76,6 +81,30 @@ function clampQuantity(quantity: number): number {
   return Math.min(MAX_QUANTITY, Math.max(1, Math.floor(quantity)));
 }
 
+function parseSnapshot(value: unknown): CartLineSnapshot | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  const text = (key: string) => (typeof v[key] === "string" ? v[key] : null);
+  const count = (key: string) =>
+    typeof v[key] === "number" && Number.isFinite(v[key])
+      ? Math.max(0, v[key] as number)
+      : null;
+  const name = text("name");
+  const price = count("price");
+  const available = count("available");
+  if (!name || price === null || available === null) return undefined;
+  return {
+    name,
+    sellerName: text("sellerName") ?? "",
+    category: text("category") ?? "",
+    price,
+    image: text("image"),
+    variantLabel: text("variantLabel"),
+    available,
+    offered: v.offered !== false,
+  };
+}
+
 function parseState(raw: string | null): CartState {
   if (!raw) return EMPTY_CART;
   try {
@@ -97,6 +126,9 @@ function parseState(raw: string | null): CartState {
             variation:
               typeof line.variation === "string" ? line.variation : null,
             quantity: clampQuantity(Number(line.quantity)),
+            ...(line.offerItemId && parseSnapshot(line.snapshot)
+              ? { snapshot: parseSnapshot(line.snapshot) }
+              : {}),
           }))
       : [];
     return {
@@ -309,6 +341,8 @@ export function addToCart(
   variation: string | null,
   quantity: number,
   offerItemId?: string,
+  /** Display data for a Marketplace item (see CartLineSnapshot) */
+  snapshot?: CartLineSnapshot,
 ): void {
   const state = readState();
   const lineId = `${productId}::${variation ?? ""}`;
@@ -327,6 +361,7 @@ export function addToCart(
           ? {
               ...line,
               ...(offerItemId ? { offerItemId } : {}),
+              ...(offerItemId && snapshot ? { snapshot } : {}),
               quantity: clampQuantity(line.quantity + quantity),
             }
           : line,
@@ -339,6 +374,7 @@ export function addToCart(
           ...(offerItemId ? { offerItemId } : {}),
           variation,
           quantity: clampQuantity(quantity),
+          ...(offerItemId && snapshot ? { snapshot } : {}),
         },
       ];
   writeState({ ...state, lines }, true);
@@ -398,6 +434,88 @@ export function clearCart(): void {
   writeState(EMPTY_CART, true);
 }
 
+/** Lines whose display data comes from Marketplace, not the demo catalogue. */
+function marketplaceRefs(state: CartState) {
+  return state.lines
+    .filter((line) => line.offerItemId && !getProductById(line.productId))
+    .map((line) => ({
+      productId: line.productId,
+      offerItemId: line.offerItemId!,
+    }));
+}
+
+/**
+ * Reads the current name, price and stock of the cart's Marketplace items and
+ * stores them on the lines. Lines that could not be checked keep what they
+ * had. Resolves to false when Marketplace could not be asked at all.
+ */
+export async function refreshCartCatalog(): Promise<boolean> {
+  const refs = marketplaceRefs(readState());
+  if (refs.length === 0) return true;
+  let fresh: Awaited<ReturnType<typeof getCartCatalogItems>>;
+  try {
+    fresh = await getCartCatalogItems(refs);
+  } catch {
+    return false;
+  }
+
+  // The cart may have changed while Marketplace was asked.
+  const state = readState();
+  let changed = false;
+  const lines = state.lines.map((line) => {
+    const update = line.offerItemId ? fresh[line.offerItemId] : undefined;
+    if (!update) return line;
+    const snapshot: CartLineSnapshot | undefined =
+      update.offered === false
+        ? line.snapshot
+          ? { ...line.snapshot, available: 0, offered: false }
+          : undefined
+        : update;
+    if (!snapshot) return line;
+    if (JSON.stringify(snapshot) === JSON.stringify(line.snapshot)) return line;
+    changed = true;
+    return { ...line, snapshot };
+  });
+  if (changed) writeState({ ...state, lines }, false);
+  return true;
+}
+
+export type CartCatalogStatus = "checking" | "ready" | "failed";
+
+/**
+ * Refreshes the cart's Marketplace items once when a page opens, and again
+ * when items are added. Pages wait for "checking" before showing totals so
+ * they never present an old price.
+ */
+export function useCartCatalogRefresh(): CartCatalogStatus {
+  const state = useCart();
+  const key = state
+    ? marketplaceRefs(state)
+        .map((ref) => ref.offerItemId)
+        .sort()
+        .join(",")
+    : null;
+  const [result, setResult] = useState<{
+    key: string;
+    status: CartCatalogStatus;
+  } | null>(null);
+
+  useEffect(() => {
+    if (key === null || key === "") return;
+    let cancelled = false;
+    refreshCartCatalog().then((ok) => {
+      if (!cancelled) setResult({ key, status: ok ? "ready" : "failed" });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  if (key === null) return "checking";
+  if (key === "") return "ready";
+  return result?.key === key ? result.status : "checking";
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -444,22 +562,28 @@ export function parseVariationPairs(variation?: string | null): VariantPair[] {
 export function summariseCart(state: CartState, shippingCost = 0): CartSummary {
   const items: CheckoutCartItem[] = [];
   for (const line of state.lines) {
-    const product = getProductById(line.productId);
-    if (!product) continue; // product no longer in the catalogue
+    const demo = getProductById(line.productId);
+    const marketplace = !demo && line.offerItemId ? line.snapshot : undefined;
+    if (!demo && !marketplace) continue; // not in any catalogue (yet)
+    const variation = line.variation ?? (marketplace?.variantLabel || null);
     const variants = parseVariationPairs(line.variation);
+    const unitPrice = demo ? demo.price : marketplace!.price;
     items.push({
       itemId: line.lineId,
-      productId: product.productId,
+      productId: line.productId,
       ...(line.offerItemId ? { offerItemId: line.offerItemId } : {}),
-      categoryId: product.category,
-      productName: product.name,
-      sellerName: product.sellerName,
-      thumbnailUrl: product.images[0],
-      variation: line.variation,
+      categoryId: demo ? demo.category : marketplace!.category,
+      productName: demo ? demo.name : marketplace!.name,
+      sellerName: demo ? demo.sellerName : marketplace!.sellerName,
+      thumbnailUrl: demo ? demo.images[0] : (marketplace!.image ?? ""),
+      variation,
       variants: variants.length > 0 ? variants : null,
-      unitPrice: product.price,
+      unitPrice,
       quantity: line.quantity,
-      lineTotal: roundMoney(product.price * line.quantity),
+      lineTotal: roundMoney(unitPrice * line.quantity),
+      ...(marketplace
+        ? { available: marketplace.available, offered: marketplace.offered }
+        : { sample: true }),
     });
   }
 
@@ -494,6 +618,21 @@ export function summariseCart(state: CartState, shippingCost = 0): CartSummary {
     vatAmount: includedVat(total),
     total,
   };
+}
+
+/**
+ * Why a Marketplace cart item cannot be ordered as it is, as a short message
+ * for the customer; `null` when it can.
+ */
+export function cartItemProblem(
+  item: Pick<CheckoutCartItem, "available" | "offered" | "quantity" | "sample">,
+): string | null {
+  if (item.sample) return "Sample product, not sold in the shop";
+  if (item.offered === false) return "No longer available";
+  if (item.available === undefined) return null;
+  if (item.available === 0) return "Sold out";
+  if (item.quantity > item.available) return `Only ${item.available} left`;
+  return null;
 }
 
 /** Cart items and totals, re-calculated whenever the cart changes; `null` until the cart has been read. */

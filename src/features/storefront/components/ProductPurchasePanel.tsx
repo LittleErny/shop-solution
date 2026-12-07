@@ -18,7 +18,9 @@
  *      to cart button has been scrolled out of view (in-stock products only).
  *
  * Adding writes to the browser cart (src/lib/cart-store) with the choices
- * joined into one variation string, e.g. "Colour: Navy, Size: M". The button
+ * joined into one variation string, e.g. "Colour: Navy, Size: M". For a
+ * Marketplace product the choices pick the sellable item (`offerItemId`),
+ * which goes into the cart with its price and stock. The button
  * briefly shows "✓ Added" and a PurchaseToast confirms what was added; the
  * header badge updates by itself.
  */
@@ -37,6 +39,18 @@ import {
   useIsInWishlist,
 } from "@/features/storefront/utils/wishlist-store";
 import { Product } from "@/features/storefront/types/product";
+import {
+  cartSnapshotFor,
+  findOfferItem,
+} from "@/features/storefront/utils/marketplace-product";
+import { formatCurrency } from "@/features/storefront/utils/pricing";
+
+/** A new id for each toast or heart animation, so it restarts */
+let animationCounter = 0;
+function nextAnimationId(): number {
+  animationCounter += 1;
+  return animationCounter;
+}
 
 /** How long the Add to cart button shows "✓ Added" */
 const JUST_ADDED_MS = 2000;
@@ -80,7 +94,27 @@ export default function ProductPurchasePanel({
   const variations = product.variations ?? [];
   const missing = variations.filter((group) => !selections[group.label]);
   const needsOption = missing.length > 0;
-  const canAdd = product.inStock && !needsOption;
+  // Marketplace products: the chosen options must match a sellable item.
+  const isMarketplace = Boolean(product.offerItems?.length);
+  const offerItem = isMarketplace
+    ? findOfferItem(product, selections)
+    : undefined;
+  const itemProblem: "unavailable" | "sold_out" | null =
+    !isMarketplace || needsOption
+      ? null
+      : !offerItem
+        ? "unavailable"
+        : offerItem.available === 0
+          ? "sold_out"
+          : null;
+  const maxQuantity = offerItem?.available;
+  // Built-in demo products have no Marketplace item, so no order can be
+  // saved for them: they are shown but cannot be added.
+  const canAdd =
+    isMarketplace && product.inStock && !needsOption && itemProblem === null;
+  const priceVaries =
+    isMarketplace &&
+    new Set(product.offerItems!.map((item) => item.price)).size > 1;
   const chosenVariation =
     variations.length > 0 && !needsOption
       ? variations
@@ -115,11 +149,12 @@ export default function ProductPurchasePanel({
     addToCart(
       product.productId,
       chosenVariation,
-      quantity,
-      product.offerItemId,
+      maxQuantity ? Math.min(quantity, maxQuantity) : quantity,
+      offerItem?.offerItemId ?? product.offerItemId,
+      offerItem ? cartSnapshotFor(product, offerItem) : undefined,
     );
     setToast({
-      id: Date.now(),
+      id: nextAnimationId(),
       kind: "cart",
       product,
       variation: chosenVariation,
@@ -161,11 +196,11 @@ export default function ProductPurchasePanel({
   const handleToggleWishlist = () => {
     const added = toggleWishlist(product.productId);
     setToast({
-      id: Date.now(),
+      id: nextAnimationId(),
       kind: added ? "wishlist-add" : "wishlist-remove",
       product,
     });
-    setHeartAnim({ kind: added ? "add" : "remove", id: Date.now() });
+    setHeartAnim({ kind: added ? "add" : "remove", id: nextAnimationId() });
   };
 
   return (
@@ -233,11 +268,50 @@ export default function ProductPurchasePanel({
 
       {deliveryInfo}
 
+      {offerItem && (priceVaries || itemProblem === null) && (
+        <p
+          className="text-sm -mt-2"
+          style={{ color: "var(--color-text-muted)" }}
+          aria-live="polite"
+        >
+          {priceVaries && (
+            <>
+              Selected: {formatCurrency(offerItem.price)}
+              {offerItem.available > 0 ? " · " : ""}
+            </>
+          )}
+          {offerItem.available > 0 && offerItem.available <= 5
+            ? `Only ${offerItem.available} left`
+            : null}
+        </p>
+      )}
+      {!isMarketplace && (
+        <p
+          className="text-sm -mt-2"
+          role="status"
+          style={{ color: "var(--color-text-muted)" }}
+        >
+          This is a sample product and isn&apos;t sold in the shop.
+        </p>
+      )}
+      {itemProblem && (
+        <p
+          className="text-sm -mt-2"
+          role="status"
+          style={{ color: "var(--color-error)" }}
+        >
+          {itemProblem === "sold_out"
+            ? "This option is sold out."
+            : "This combination isn't available. Please choose other options."}
+        </p>
+      )}
+
       <div>
         <QuantityControl
-          value={quantity}
+          value={maxQuantity ? Math.min(quantity, maxQuantity) : quantity}
           onChange={setQuantity}
           label="Quantity"
+          {...(maxQuantity ? { max: maxQuantity } : {})}
         />
       </div>
 
@@ -252,11 +326,13 @@ export default function ProductPurchasePanel({
           className="btn btn-primary flex-1"
           style={{ minHeight: "48px" }}
         >
-          {!product.inStock
-            ? "Out of stock"
-            : justAdded
-              ? "✓ Added"
-              : "Add to cart"}
+          {!isMarketplace
+            ? "Not available to order"
+            : !product.inStock
+              ? "Out of stock"
+              : justAdded
+                ? "✓ Added"
+                : "Add to cart"}
         </button>
         <button
           type="button"
@@ -303,7 +379,7 @@ export default function ProductPurchasePanel({
         </button>
       </div>
 
-      {product.inStock && needsOption && (
+      {isMarketplace && product.inStock && needsOption && (
         <p
           id="variation-hint"
           className="text-xs -mt-2"
@@ -315,7 +391,7 @@ export default function ProductPurchasePanel({
         </p>
       )}
 
-      {product.inStock && (
+      {isMarketplace && product.inStock && (
         <StickyAddToCart
           product={product}
           visible={stickyVisible}
